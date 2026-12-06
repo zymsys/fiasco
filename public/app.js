@@ -7,6 +7,12 @@ let state, selected, busy = false, reading = false;
 let importStatus = '';
 const selectDeck = (label,field,names,preferred) => '<label for="deck-'+field+'">'+label+'</label><select id="deck-'+field+'" name="'+field+'">'+names.map(n=>'<option'+(n===preferred?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
 const storageKey = 'fiasco-seat-'+id;
+const inviteKey = 'fiasco-invite-'+id;
+if (role==='join' && /^#[a-f0-9]{48}$/.test(location.hash)) {
+  sessionStorage.setItem(inviteKey,location.hash.slice(1));
+  history.replaceState(null,'',location.pathname);
+}
+const inviteToken = sessionStorage.getItem(inviteKey);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (type,label,props={},cls='') => '<button class="'+cls+'" data-command="'+esc(JSON.stringify({type,...props}))+'">'+esc(label)+'</button>';
 const actions = (...buttons) => '<div class="actions">'+buttons.join('')+'</div>';
@@ -106,23 +112,30 @@ function render() {
     if (state.edges.length) app.innerHTML += board();
     if (!tv && state.seat >= 0 && phase !== 'epilogue') app.innerHTML += '<div class="foot">'+btn('pause','Let’s Not',{},'secondary')+'</div>';
   }
+  if (tv && state.remote) {
+    const {invite,message}=state.remote;
+    if (invite) app.innerHTML += '<section class="panel"><h2>Remote play</h2><label>Discord player invite<input readonly id="remote-invite" value="'+esc(invite)+'"></label>'+
+      actions(btn('copyInvite','Copy invite'),btn('remoteStop','Stop remote play',{},'secondary'))+'</section>';
+    else if(phase!=='epilogue') app.innerHTML += '<details><summary>Play remotely</summary><p>Open a temporary router port for this table. Anyone with the invite can connect directly to your public IP over unencrypted HTTP. Keep this host screen open during play.</p>'+btn('remoteStart','Start remote play')+'</details>';
+    if(message) app.innerHTML += '<p role="status">'+esc(message)+'</p>';
+  }
   if (open && document.querySelector('#board')) document.querySelector('#board').open = true;
   app.setAttribute('aria-busy','false');
 }
 async function request(path,data) {
   const token = localStorage.getItem(storageKey);
-  const res = await fetch(path,{method:data ? 'POST':'GET',headers:{'Content-Type':'application/json',...(!tv && token ? {Authorization:'Bearer '+token}:{})},body:data ? JSON.stringify(data):undefined});
+  const res = await fetch(path,{method:data ? 'POST':'GET',headers:{'Content-Type':'application/json',...(tv ? {'X-Fiasco-Screen':'tv'}:{}),...(inviteToken ? {'X-Table-Invite':inviteToken}:{}),...(!tv && token ? {Authorization:'Bearer '+token}:{})},body:data ? JSON.stringify(data):undefined});
   const result = await res.json();
   if (!res.ok) throw Error(result.error || 'Request failed.');
   return result;
 }
 const endpoint = route => '/api/'+id+'/'+route;
 async function refresh() {
-  if (reading || busy) return;
+  if (reading || busy || (inviteToken && state?.phase==='epilogue')) return;
   reading = true;
   try {
     const fresh = await request(endpoint('state'));
-    if (!busy && (!state || fresh.rev > state.rev || fresh.seat !== state.seat || fresh.playsets.length !== state.playsets.length || fresh.engines.length !== state.engines.length)) {
+    if (!busy && (!state || fresh.rev > state.rev || fresh.seat !== state.seat || fresh.remote?.invite !== state.remote?.invite || fresh.remote?.message !== state.remote?.message || fresh.playsets.length !== state.playsets.length || fresh.engines.length !== state.engines.length)) {
       const draft = app.querySelector('input[name=name]');
       const preserve = draft && state?.phase === fresh.phase && state?.seat === fresh.seat ? {value:draft.value,focus:draft===document.activeElement}:null;
       state = fresh; render();
@@ -138,7 +151,16 @@ async function command(a) {
   if (a.type === 'unselect') {selected=null; render(); return;}
   busy=true; error.textContent='';
   try {
-    if (a.type === 'join') {
+    if (a.type === 'copyInvite') {
+      const input=document.querySelector('#remote-invite');
+      input.select();
+      await navigator.clipboard.writeText(input.value);
+      error.textContent='Invite copied.';
+    } else if (a.type === 'remoteStart' || a.type === 'remoteStop') {
+      error.textContent=a.type==='remoteStart' ? 'Contacting your router…':'Closing remote play…';
+      await request(endpoint('remote/'+(a.type==='remoteStart'?'start':'stop')),{});
+      error.textContent='';
+    } else if (a.type === 'join') {
       const joined = await request(endpoint('join'),a);
       localStorage.setItem(storageKey,joined.token);
     } else await request(endpoint('act'),{...a,rev:state.rev,round:state.round,turn:state.turn});

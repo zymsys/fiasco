@@ -58,6 +58,19 @@ Reloading the TV’s table URL resumes that game. A player can refresh or reopen
 - During Judgment, each player can pass a facedown outcome to another player or keep their cards. Read the resulting endings in the displayed order. If all lower Aftermath results for a color are exhausted, the app reuses zero.
 - Anyone can tap **Let’s Not** to pause play. Resume together when ready.
 
+## Play over Discord
+
+1. Open the TV lobby on the host computer at **http://localhost:4263**. Join the table yourself first if you want the host controls.
+2. Expand **Play remotely** and click **Start remote play**. The app asks your router for a temporary TCP mapping and checks its lease. **Copy invite** gives you a link to paste into your group's Discord chat.
+3. Keep the TV page open. Friends open the invite in their browsers and use Discord for voice or video. You can share the TV window in Discord. The TV's QR code still works for people on your Wi-Fi.
+4. Click **Stop remote play** to close access early. At the epilogue, phones get five seconds to receive the endings, then the server closes the remote listener and requests deletion of the router mapping. Connected phones can keep reading their results.
+
+Direct invites contain your home public IP and a random table key. Share them privately. Direct mode uses HTTP, so the invite and game traffic are unencrypted in transit. The remote listener accepts player requests for that table only. Use an HTTPS tunnel or a private network if you want encrypted transport.
+
+The router needs UPnP enabled, a public IPv4 address, and support for finite leases. An ISP using carrier-grade NAT, an upstream firewall, or a host firewall can prevent direct play. A confirmed router mapping does not establish that an outside player can reach it. Try the invite from a phone on cellular data to check. If the connection fails, stop remote play and use the network setup below.
+
+The server requests a two-minute lease and renews it while the local TV page is connected. It closes access when the TV stops checking in for about two minutes, on normal server shutdown, or if renewal fails. After a crash or power loss, a router honoring the lease expires it within two minutes of the last renewal. Restarting the server leaves remote play off.
+
 ## Network setup
 
 If the host has multiple networks and the QR code selects the wrong address, set `JOIN_ORIGIN` to the reachable origin, for example `JOIN_ORIGIN=http://192.168.1.20:4263 npm start`. The default setup serves the local network. For a remote group, the join origin must already be reachable by the players, for example over a shared private network.

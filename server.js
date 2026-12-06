@@ -3,6 +3,7 @@ import {networkInterfaces} from 'node:os';
 import {randomBytes} from 'node:crypto';
 import {readFileSync, writeFileSync, existsSync, renameSync} from 'node:fs';
 import QRCode from 'qrcode';
+import {RemoteTables} from './remote.js';
 import {newRoom, addPlayer, act, view, check, library} from './game.js';
 
 import {importBytes} from './scripts/import.js';
@@ -25,13 +26,17 @@ async function body(req) {
   for await (const part of req) { raw += part; check(raw.length < 4096,'Request too large.'); }
   return JSON.parse(raw || '{}');
 }
-http.createServer(async (req,res) => {
-  const url = new URL(req.url,'http://localhost');
+const remote = new RemoteTables(handle);
+function hostScreen(req) {
+  return local(req.socket.remoteAddress) && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host);
+}
+async function handle(req,res,visitor) {
   function send(status, content, type='application/json') {
-    res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});
     res.end(type === 'application/json' ? JSON.stringify(content) : content);
   }
   try {
+    const url = new URL(req.url,'http://localhost');
     if (req.method === 'POST' && url.pathname === '/api/import') {
       const host = req.headers.host;
       check(local(req.socket.remoteAddress) && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
@@ -53,7 +58,7 @@ http.createServer(async (req,res) => {
       check(!req.headers.origin || new URL(req.headers.origin).host === req.headers.host,'Invalid origin.');
       check(req.headers['content-type'] === 'application/json','Use a JSON request.');
     }
-    if (req.method === 'GET' && (url.pathname in files || /^\/(?:tv\/[a-f0-9]{12}|join\/[a-f0-9]{12})?$/.test(url.pathname))) {
+    if (req.method === 'GET' && (Object.hasOwn(files,url.pathname) || /^\/(?:tv\/[a-f0-9]{12}|join\/[a-f0-9]{12})?$/.test(url.pathname))) {
       const asset = Object.hasOwn(files,url.pathname);
       return send(200,readFileSync('public'+(asset ? url.pathname : '/index.html')),asset ? files[url.pathname]:'text/html');
     }
@@ -61,6 +66,18 @@ http.createServer(async (req,res) => {
       check(local(req.socket.remoteAddress),'Open localhost on the host computer to start a table.');
       const id = randomBytes(6).toString('hex');
       persist(id,newRoom()); return send(201,{id});
+    }
+    const control=url.pathname.match(/^\/api\/([a-f0-9]{12})\/remote\/(start|stop)$/);
+    if (req.method === 'POST' && control) {
+      check(!visitor && hostScreen(req) && req.headers.origin === 'http://'+req.headers.host,'Use the localhost TV screen.');
+      const [,id,operation]=control;
+      check(Object.hasOwn(rooms,id),'Unknown table.');
+      if(operation==='start') {
+        check(rooms[id].phase!=='epilogue','This game has ended.');
+        await remote.start(id);
+        if (rooms[id].phase==='epilogue') await remote.stop(id);
+      } else await remote.stop(id);
+      return send(200,remote.status(id));
     }
     const match = url.pathname.match(/^\/api\/([a-f0-9]{12})\/(state|join|act|qr)$/);
     if (!match || !Object.hasOwn(rooms,match[1])) return send(404,{error:'Table not found. Scan the TV code again.'});
@@ -72,7 +89,11 @@ http.createServer(async (req,res) => {
     const room = rooms[id];
     const token = req.headers.authorization?.replace(/^Bearer /,'');
     const seat = room.players.findIndex(p => p.token === token);
-    if (req.method === 'GET' && route === 'state') return send(200,{...view(room,seat),joinUrl});
+    if (req.method === 'GET' && route === 'state') {
+      const isHost=!visitor && hostScreen(req) && req.headers['x-fiasco-screen']==='tv';
+      if(isHost) remote.heartbeat(id);
+      return send(200,{...view(room,seat),joinUrl:visitor ? visitor.invite : joinUrl,remote:isHost ? remote.status(id) : undefined});
+    }
     const updated = structuredClone(room);
     if (action && route === 'join') {
       const key = addPlayer(updated,action.name);
@@ -84,8 +105,19 @@ http.createServer(async (req,res) => {
         && room.round === action.round && room.turn === action.turn && !room.drawn;
       const naming = action.type === 'name' && room.phase === 'characters';
       check(room.rev === action.rev || sameVote || naming || action.type === 'pause','The table has changed. Check the screen and try again.');
-      act(updated,seat,action); updated.rev++; persist(id,updated); return send(200,{ok:true});
+      act(updated,seat,action); updated.rev++; persist(id,updated);
+      if (updated.phase==='epilogue') remote.finish(id);
+      return send(200,{ok:true});
     }
     send(405,{error:'Method not supported.'});
   } catch (e) { send(400,{error:e.message}); }
-}).listen(port,'0.0.0.0',() => console.log('TV: http://localhost:'+port+'   Phones: '+(process.env.JOIN_ORIGIN || ip || 'use host LAN address')));
+}
+const server=http.createServer((req,res)=>handle(req,res)).listen(port,'0.0.0.0',() => console.log('TV: http://localhost:'+port+'   Phones: '+(process.env.JOIN_ORIGIN || ip || 'use host LAN address')));
+
+async function shutdown() {
+  server.close();
+  server.closeAllConnections();
+  await remote.stop();
+}
+process.once('SIGINT',shutdown);
+process.once('SIGTERM',shutdown);
