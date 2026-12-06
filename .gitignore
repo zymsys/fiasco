@@ -1,0 +1,5 @@
+.local/
+node_modules/
+*.pdf
+*.PDF
+.DS_Store

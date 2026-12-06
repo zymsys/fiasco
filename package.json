@@ -1,0 +1,17 @@
+{
+  "name": "fiasco-screening-room",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "import": "node scripts/import-cli.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

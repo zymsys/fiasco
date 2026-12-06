@@ -1,0 +1,95 @@
+import {mkdirSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync} from 'node:fs';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+
+export const privateDir = '.local/decks';
+const playsetHeadings = {Relationships:'Relationship', Needs:'Need', Objects:'Object', Locations:'Location'};
+const engineHeadings = ['Positive outcomes','Negative outcomes','Positive aftermath','Negative aftermath'];
+
+export function parseDeck(markdown) {
+  const lines = markdown.replace(/^\uFEFF/,'').split(/\r?\n/);
+  let name, section;
+  const sections = new Map();
+  for (const [index, raw] of lines.entries()) {
+    const line = raw.trim();
+    if (!line) continue;
+    const fail = message => { throw Error('Line '+(index+1)+': '+message); };
+    if (!name) {
+      if (!/^# \S/.test(line)) fail('Start the deck with # and its title.');
+      name = line.slice(2).trim();
+    } else if (line.startsWith('## ')) {
+      section = line.slice(3).trim();
+      if (!Object.hasOwn(playsetHeadings,section) && !engineHeadings.includes(section)) fail('Unknown section '+section);
+      if (sections.has(section)) fail('Repeated section '+section);
+      sections.set(section,[]);
+    } else {
+      if (!section || !/^- \S/.test(line)) fail('Use one - bullet per card beneath a ## section.');
+      sections.get(section).push(line.slice(2).trim());
+    }
+  }
+  if (!name || !sections.size) throw Error('The deck needs a title and card sections.');
+  const playset = Object.hasOwn(playsetHeadings,sections.keys().next().value);
+  const expected = playset ? Object.keys(playsetHeadings) : engineHeadings;
+  if (expected.some(k => !sections.has(k)) || sections.size !== expected.length) throw Error('Expected sections: '+expected.join(', '));
+  if (playset) {
+    const count = k => sections.get(k).length;
+    if (count('Relationships')<5 || count('Needs')<2 || !count('Objects') || !count('Locations') || count('Locations')+count('Objects')<3) {
+      throw Error('For 3–5 players, include 5 Relationships, 2 Needs, 1 Object, 1 Location and another Object or Location at minimum.');
+    }
+    const cards = [];
+    for (const [heading,kind] of Object.entries(playsetHeadings)) {
+      for (const text of sections.get(heading)) cards.push({id:String(cards.length+1),kind,text});
+    }
+    return {name,type:'playset',cards};
+  }
+  const outcomes=[], aftermath=[];
+  for (const heading of engineHeadings) {
+    const outcome = heading.endsWith('outcomes');
+    const sign = heading.startsWith('Positive') ? 'positive':'negative';
+    const values = sections.get(heading).map(line => {
+      const match = line.match(/^(\d+)\s*\|\s*(\S.*)$/);
+      if (!match || !Number.isSafeInteger(Number(match[1]))) throw Error(heading+': use a number | card text.');
+      const value = Number(match[1]), text = match[2];
+      if (outcome && (value<1 || value>5)) throw Error(heading+': use outcome values 1–5.');
+      (outcome ? outcomes : aftermath).push(outcome ? {sign,value,text}:{sign,min:value,text});
+      return value;
+    });
+    if (outcome && values.length < 10) throw Error(heading+' needs at least 10 cards.');
+    if (!outcome && (!values.includes(0) || new Set(values).size !== values.length)) throw Error(heading+' needs unique thresholds including zero.');
+  }
+  return {name,type:'engine',outcomes,aftermath};
+}
+
+export function loadLibrary(local = privateDir) {
+  const sets = new Map(), engines = new Map();
+  function add(deck) {
+    const collection = deck.type === 'engine' ? engines : sets;
+    if (collection.has(deck.name)) throw Error('Duplicate '+deck.type+' title: '+deck.name);
+    collection.set(deck.name,deck);
+  }
+  mkdirSync(local,{recursive:true});
+  for (const dir of ['decks',local]) {
+    for (const file of readdirSync(dir).filter(n=>n.endsWith('.md')).sort()) {
+      try { add(parseDeck(readFileSync(join(dir,file),'utf8'))); }
+      catch(e) { throw Error(join(dir,file)+': '+e.message); }
+    }
+  }
+  return {sets,engines,add};
+}
+
+// Link the completed temporary file into place without replacing an existing deck.
+export function installDeck(markdown,local = privateDir) {
+  const deck = parseDeck(markdown);
+  const collection = loadLibrary(local)[deck.type === 'engine' ? 'engines':'sets'];
+  const existing = collection.get(deck.name);
+  if (existing) {
+    if (JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
+    throw Error('A different '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck or edit its local file.');
+  }
+  const stem = deck.name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'deck';
+  const path = join(local,deck.type+'-'+stem+'.md');
+  const temp = join(local,randomUUID()+'.tmp');
+  writeFileSync(temp,markdown,{mode:0o600,flag:'wx'});
+  try { linkSync(temp,path); } finally { unlinkSync(temp); }
+  return {deck,added:true,path};
+}
