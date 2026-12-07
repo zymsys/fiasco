@@ -3,10 +3,10 @@ import {hostTable, importDeck, tables} from '../client/host.js';
 import {joinTable} from '../client/guest.js';
 import {helpPage, wireHelp} from '../client/help.js';
 
-// Every screen is the same page. The #fragment picks it: #tv/<table> for the host screen,
+// Every screen is the same page. The #fragment picks it: #screen/<table> for the shared screen (older links say #tv),
 // #join/<table>[/k/<key>][/seat/<code>] for a phone. The key and code never reach a server.
 const parts = location.hash.slice(1).split('/');
-const role = ['tv','join'].includes(parts[0]) ? parts[0] : '';
+const role = ['screen','tv'].includes(parts[0]) ? 'tv' : parts[0] === 'join' ? 'join' : '';
 const id = /^[a-f0-9]{32}$/.test(parts[1]) ? parts[1] : '';
 const tv = role === 'tv';
 const field = name => { const i = parts.indexOf(name,2); return i > 0 ? parts[i+1] || '' : ''; };
@@ -118,7 +118,7 @@ function ring() {
     (i === spot ? ' <em class="tag">In the spotlight</em>':'')+stacks(p)+'</li>'+
     bond(i,i === n-1 ? '<strong>'+esc(pair(i))+', back around</strong>' : '<span class="sr">'+esc(pair(i))+': </span>',lit.includes(i))).join('')+'</ol>';
 }
-// The TV always shows the table. Nobody is at the host computer to open it during a scene.
+// The shared screen always shows the table. Nobody is at that computer to open it during a scene.
 function board() {
   if (tv) return '<section class="table" aria-label="The table">'+ring()+'</section>';
   return '<details id="board"><summary>The whole table</summary>'+ring()+'</details>';
@@ -225,7 +225,7 @@ function epilogue() {
     html += mine ? actions(btn('reveal','Reveal my ending')) : '<p class="status">'+(last ? 'Next, ':'')+esc(player(next.seat))+' reveals their ending.</p>'+
       (director() ? actions(btn('reveal','Reveal it for '+player(next.seat),{},'secondary')):'');
   }
-  // Phones keep every ending to reread. The TV has room for the one being told.
+  // Phones keep every ending to reread. The shared screen has room for the one being told.
   if (!tv && told.length > 1) html += told.slice(0,-1).reverse().map(e=>'<section class="panel"><h2>'+esc(player(e.seat))+' · '+score(e)+'</h2><p>'+esc(e.text)+'</p></section>').join('');
   if (!s.done) return html;
   return html+'<section class="panel"><h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
@@ -288,9 +288,9 @@ function announce() {
   }
   lastEvent = events.at(-1)?.n ?? 0; lastCue = mine;
   if (lines.length) tell(lines.join(' '));
-  document.title = (mine ? '● Your move · ':'')+'Bad Plan'+(tv ? ' • TV':'');
+  document.title = (mine ? '● Your move · ':'')+'Bad Plan'+(tv ? ' • Shared screen':'');
 }
-// A title card marks each act on the TV. It is decoration: the announcement carries the same news.
+// A title card marks each act on the shared screen. It is decoration: the announcement carries the same news.
 function marquee() {
   const era = state.phase === 'scene' ? act() : state.phase === 'tilt' ? 'The Tilt' : state.phase === 'judgment' ? 'The Aftermath':'';
   if (!era) { if (lastEra === undefined) lastEra = ''; return; }
@@ -329,7 +329,7 @@ function render() {
 }
 // The host screen reads its own table. A phone asks the host screen through the relay.
 function request(route,action) {
-  if (tv) throw Error('The host screen cannot play a seat. Join from a phone or another browser.');
+  if (tv) throw Error('The shared screen cannot play a seat. Join from a phone or another browser.');
   return conn.request(route,action);
 }
 // A view that started before this player’s own command can arrive late. Never step backwards.
@@ -364,8 +364,8 @@ async function command(a) {
   busy=true; error.textContent='';
   try {
     if (a.type === 'newTable') {
-      if (!crypto.subtle) throw Error('Open the TV screen at its https:// address, or at http://localhost on the computer running the app.');
-      location.assign('#tv/'+await tables.create({encrypt:!config.lan}));
+      if (!crypto.subtle) throw Error('Open the shared screen at its https:// address, or at http://localhost on the computer running the app.');
+      location.assign('#screen/'+await tables.create({encrypt:!config.lan}));
     } else if (a.type === 'copyInvite') {
       await copyText(invite);
       note('Invite copied. Anyone with it can join this table, so share it privately.');
@@ -459,10 +459,10 @@ function home() {
   tables.refresh();
   const saved = tables.list();
   app.innerHTML = heading('Screening room',saved.length ? 'Welcome back.' : 'Bring a bad plan.',saved.length ? 'Pick up a saved table or start a new one.' :
-    'Open this page on the computer connected to your TV and start a table. Everyone else joins on their phone by scanning its code.')+
-    (saved.length ? '<ul class="roster">'+saved.map(t=>'<li><a href="#tv/'+esc(t.id)+'">'+esc(list(t.players))+'</a><span class="muted">'+esc(where(t))+'</span></li>').join('')+'</ul>' : '')+
+    'Open this page on the computer everyone can see, such as a laptop on the table or a computer connected to the TV, and start a table. Everyone else joins on their phone by scanning its code.')+
+    (saved.length ? '<ul class="roster">'+saved.map(t=>'<li><a href="#screen/'+esc(t.id)+'">'+esc(list(t.players))+'</a><span class="muted">'+esc(where(t))+'</span></li>').join('')+'</ul>' : '')+
     actions(btn('newTable','Start a new table'))+
-    (saved.length ? '' : '<p class="muted">The TV screen runs the game and saves it in this browser. Players connect to it directly, sealed with a key that never reaches a server.</p>')+
+    (saved.length ? '' : '<p class="muted">The shared screen runs the game and saves it in this browser. Players connect to it directly, sealed with a key that never reaches a server.</p>')+
     '<p><a href="#help">How to play, and how to write your own decks</a></p>';
   app.setAttribute('aria-busy','false');
 }
@@ -478,21 +478,21 @@ function help() {
 async function boot(){
   if (parts[0] === 'help') return help();
   if (!role) return home();
-  if (!id) { app.innerHTML = heading('Screening room','This link is incomplete.','Scan the TV’s code again, or ask the host to copy the invite.'); return; }
+  if (!id) { app.innerHTML = heading('Screening room','This link is incomplete.','Scan the code on the shared screen again, or ask the host to copy the invite.'); return; }
   if (tv) {
-    if (!crypto.subtle) { app.innerHTML = heading('Screening room','Open the TV screen securely.','Use the https:// address, or http://localhost on the computer running the app.'); return; }
+    if (!crypto.subtle) { app.innerHTML = heading('Screening room','Open the shared screen securely.','Use the https:// address, or http://localhost on the computer running the app.'); return; }
     try {
       conn = await hostTable(id,{base,onChange:refresh,onStatus:s => connection(s.final || (s.online ? '' : 'Phones can’t reach this table right now. Reconnecting…'))});
     } catch(e) { app.innerHTML = heading('Screening room','This table isn’t saved in this browser.','Open the table on the computer that started it, or start a new one.')+actions(btn('newTable','Start a new table')); app.setAttribute('aria-busy','false'); return; }
     invite = joinLink(conn.key);
     inviteQR = await qr(invite);
   } else {
-    if (!config.lan && !localStorage.getItem(keyStore)) { app.innerHTML = heading('Screening room','This invite is missing its key.','Scan the TV’s code again, or ask the host to copy the invite link.'); return; }
+    if (!config.lan && !localStorage.getItem(keyStore)) { app.innerHTML = heading('Screening room','This invite is missing its key.','Scan the code on the shared screen again, or ask the host to copy the invite link.'); return; }
     conn = await joinTable({base,id,key:localStorage.getItem(keyStore) || '',token:() => localStorage.getItem(storageKey) || '',
       onState:fresh => { connection(''); show(fresh); },
-      onStatus:s => connection(s.final || (!s.online ? 'Reconnecting to the table…' : s.host ? '' : 'Waiting for the host screen…'))});
+      onStatus:s => connection(s.final || (!s.online ? 'Reconnecting to the table…' : s.host ? '' : 'Waiting for the shared screen…'))});
     if (claimCode) {
-      // The claim waits until the host screen answers.
+      // The claim waits until the shared screen answers.
       const claim = async () => {
         try { localStorage.setItem(storageKey,(await request('claim',{code:claimCode})).token); await refresh(); }
         catch(e) { if (/offline|Reconnecting/.test(e.message)) return setTimeout(claim,1000); error.textContent = e.message; }
@@ -501,7 +501,7 @@ async function boot(){
     }
   }
   stayAwake();
-  // A phone asks for the table as soon as the relay says the host screen is there.
+  // A phone asks for the table as soon as the relay says the shared screen is there.
   if (tv) refresh();
 }
 boot();

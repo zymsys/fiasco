@@ -1,6 +1,6 @@
 import {sealer, relayUrl, RelayLink} from './channel.js';
 
-// A phone's connection to the host screen. Requests get replies; the host also pushes each new view.
+// A phone's connection to the shared screen. Requests get replies; the host also pushes each new view.
 export async function joinTable({base,id,key,token,onState,onStatus}) {
   const sealed = await sealer(key);
   const pending = new Map();
@@ -13,7 +13,7 @@ export async function joinTable({base,id,key,token,onState,onStatus}) {
       host = !!m.host;
       onStatus({online:true,host});
       if (host) request('state').then(onState,() => {});
-      else failAll('The host screen is offline. Waiting for it to return…');
+      else failAll('The shared screen is offline. Waiting for it to return…');
       return;
     }
     if (typeof m.data !== 'string') return;
@@ -36,8 +36,8 @@ export async function joinTable({base,id,key,token,onState,onStatus}) {
     const n = ++count;
     const data = await sealed.seal(JSON.stringify({n,route,action,token:token()}));
     return new Promise((resolve,reject) => {
-      if (!host) return reject(Error('The host screen is offline. Waiting for it to return…'));
-      const timer = setTimeout(() => { pending.delete(n); reject(Error('The host screen did not answer. Try again.')); },10000);
+      if (!host) return reject(Error('The shared screen is offline. Waiting for it to return…'));
+      const timer = setTimeout(() => { pending.delete(n); reject(Error('The shared screen did not answer. Try again.')); },10000);
       pending.set(n,{resolve,reject,timer});
       if (!link.send({data})) { pending.delete(n); clearTimeout(timer); reject(Error('Reconnecting to the table…')); }
     });

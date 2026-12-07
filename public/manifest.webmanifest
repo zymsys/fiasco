@@ -1,7 +1,7 @@
 {
   "name": "Bad Plan",
   "short_name": "Bad Plan",
-  "description": "A shared TV screen and private phone hands for playing Fiasco together. Unofficial.",
+  "description": "A shared screen and private phone hands for playing Fiasco together. Unofficial.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

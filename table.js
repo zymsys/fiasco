@@ -8,7 +8,7 @@ export class Tables {
   constructor({load = () => ({}), save = () => {}, now = Date.now} = {}) {
     this.load = load; this.save = save; this.now = now;
     this.tables = load() ?? {};
-    // One-use rejoin codes stay in memory. Closing the host screen cancels any that were not used.
+    // One-use rejoin codes stay in memory. Closing the shared screen cancels any that were not used.
     this.claims = new Map();
   }
   async create({encrypt = true} = {}) {
@@ -18,7 +18,7 @@ export class Tables {
     this.store(id,{secret,key,game:newRoom()});
     return id;
   }
-  // Another host screen in the same browser may have saved its own table since this one loaded, so merge with storage.
+  // Another shared screen in the same browser may have saved its own table since this one loaded, so merge with storage.
   // Tables untouched for 90 days are dropped.
   store(id,table) {
     table.touched = this.now();
@@ -30,7 +30,7 @@ export class Tables {
   // Rereads storage, for a list that includes tables saved by other windows.
   refresh() { this.tables = this.load() ?? {}; }
   get(id) {
-    check(Object.hasOwn(this.tables,id),'Table not found. Scan the TV code again.');
+    check(Object.hasOwn(this.tables,id),'Table not found. Scan the code on the shared screen again.');
     return this.tables[id];
   }
   list() {
@@ -39,7 +39,7 @@ export class Tables {
       .map(([id,t]) => ({id,phase:t.game.phase,round:t.game.round,playset:t.game.playset,players:t.game.players.map(p => p.name)}));
   }
   hostView(id) { return view(this.get(id).game,-1); }
-  // The TV makes a one-use rejoin code for a seat. Anyone with it can take the seat, so it expires.
+  // The shared screen makes a one-use rejoin code for a seat. Anyone with it can take the seat, so it expires.
   hostSeatCode(id,seat) {
     const {game} = this.get(id);
     const player = game.players[seat];

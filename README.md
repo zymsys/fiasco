@@ -1,37 +1,37 @@
 # Bad Plan
 
-Play the card edition of *Fiasco* with **3–5 people**, on the couch or over Discord. One screen, usually a computer connected to the TV, shows the cast, relationships, and whose turn it is. Each player opens a private hand on their phone or in a browser tab. During a scene, you can put the phones down and act it out.
+Play the card edition of *Fiasco* with **3–5 people**, on the couch or over Discord. One shared screen, such as a laptop in the middle of the table or a computer connected to the TV, shows the cast, relationships, and whose turn it is. Each player opens a private hand on their phone or in a browser tab. During a scene, you can put the phones down and act it out.
 
 Bad Plan is an unofficial companion for *Fiasco* by Jason Morningstar and Bully Pulpit Games. It is not affiliated with or endorsed by them. Two original decks come with the app, so you can try a complete game before importing anything. To play with official cards, import the print-and-play PDFs you bought.
 
 ## How it works
 
-The TV screen runs the game. It keeps the table, the decks, and every player's hand in that browser. Phones connect to it through a small relay that only forwards messages. On the hosted site, every message is sealed with a key carried in the invite link's `#` fragment. Browsers never send that part of a link to a server, so the relay can't read the game, and it stores nothing.
+The shared screen runs the game. It keeps the table, the decks, and every player's hand in that browser. Phones connect to it through a small relay that only forwards messages. On the hosted site, every message is sealed with a key carried in the invite link's `#` fragment. Browsers never send that part of a link to a server, so the relay can't read the game, and it stores nothing.
 
 The same app runs two ways:
 
-- **Hosted:** open the site, start a table, and share the code. It works on any network and over Discord. After the first visit, the host screen opens without internet, but phones still need a connection to reach the relay.
+- **Hosted:** open the site, start a table, and share the code. It works on any network and over Discord. After the first visit, the shared screen opens without internet, but phones still need a connection to reach the relay.
 - **Offline:** run the app on your own computer with Node.js. Phones on the same Wi-Fi connect to it directly, with no internet needed.
 
 The site's [help page](https://badplan.vicmetcalfe.com/#help) covers the same steps for players, including how to write your own decks.
 
 ## Host your first game
 
-1. On the computer connected to your TV, open the site and choose **Start a new table**. Keep this window as the shared screen and choose **Full screen**. Unfinished tables are listed when you return, so you can pick one up later in the same browser.
-2. Invite the group using the couch or Discord instructions below. **The first player to join gets the host controls for seating, dealing, and starting scenes.** If that's you, join first from your phone. The TV screen itself never holds a hand.
+1. On a computer everyone can see, open the site and choose **Start a new table**. This window is the shared screen: choose **Full screen** and keep it open. Unfinished tables are listed when you return, so you can pick one up later in the same browser.
+2. Invite the group using the couch or Discord instructions below. **The first player to join gets the host controls for seating, dealing, and starting scenes.** If that's you, join first from your phone. The shared screen itself never holds a hand.
 3. Once everyone is seated, choose **Last Broadcast** as the playset and **Studio Engine** as the Engine, then tap **Deal cards** on your phone. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings.
 
 ### On the couch
 
-Everyone scans the TV's code. Neighbors in the cast list share a relationship, and the last player and the first player are neighbors too. Before dealing, the host player can move players earlier or later in the circle or remove a mistaken entry, and anyone can leave.
+Everyone scans the code on the shared screen. Neighbors in the cast list share a relationship, and the last player and the first player are neighbors too. Before dealing, the host player can move players earlier or later in the circle or remove a mistaken entry, and anyone can leave.
 
-During a scene the TV shows whose scene it is, who still has to vote, the outcomes each player holds, and the whole circle of relationships in text sized to read from across the room. It asks the display to stay awake while the page is visible.
+During a scene the shared screen shows whose scene it is, who still has to vote, the outcomes each player holds, and the whole circle of relationships in text sized to read from across the room. It asks the display to stay awake while the page is visible.
 
 ### Over Discord
 
-In the TV lobby, choose **Copy invite link** and paste it into your group's private chat. Anyone with the link can join the table, so don't post it publicly. Friends open it on a phone or computer and enter their names. People on the couch can still scan the code.
+In the lobby on the shared screen, choose **Copy invite link** and paste it into your group's private chat. Anyone with the link can join the table, so don't post it publicly. Friends open it on a phone or computer and enter their names. People on the couch can still scan the code.
 
-Keep the TV screen open: it is the game. If you want the group to see it in Discord, share that window. It never shows a hand.
+Keep the shared screen open: it is the game. If you want the group to see it in Discord, share that window. It never shows a hand.
 
 ## What happens after the deal?
 
@@ -51,7 +51,7 @@ At the Tilt, players tied for the strongest positive total choose the positive t
 
 ## Bring your own decks
 
-In the TV lobby, expand **Import decks** and select one or more deck files. The imported titles appear in the host player's deck pickers before the deal. Imported decks stay in that browser. Phones only receive the cards dealt to them, and nothing is uploaded.
+In the lobby on the shared screen, expand **Import decks** and select one or more deck files. The imported titles appear in the host player's deck pickers before the deal. Imported decks stay in that browser. Phones only receive the cards dealt to them, and nothing is uploaded.
 
 **Purchased PDFs.** The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia, and the Fiasco Engine. Select the card PDFs themselves. The rulebook, board, reference sheets, and tuckboxes use different layouts.
 
@@ -69,18 +69,18 @@ Import the finished `.md` file from the lobby or send it to another host. For a 
 
 ## Play offline on your own network
 
-Install **Node.js 22.13 or newer**, clone this repository, and run `npm ci` once. On game night, run `npm start` in the project folder and open [the host screen](http://localhost:4263) on that computer. Everyone joins the same Wi-Fi and scans the TV's code.
+Install **Node.js 22.13 or newer**, clone this repository, and run `npm ci` once. On game night, run `npm start` in the project folder and open [the shared screen](http://localhost:4263) on that computer. Everyone joins the same Wi-Fi and scans its code.
 
-The TV screen must use the `localhost` address. Messages aren't sealed in this mode, because the relay is your own computer and the traffic never leaves your network. Tables and imported decks belong to each address's browser storage, so the hosted site and the offline app keep separate libraries.
+The shared screen must use the `localhost` address. Messages aren't sealed in this mode, because the relay is your own computer and the traffic never leaves your network. Tables and imported decks belong to each address's browser storage, so the hosted site and the offline app keep separate libraries.
 
 ## Connection help
 
-- **A phone says it's waiting for the host screen.** The TV window is closed, asleep, or offline. Reopen the table on the TV, and phones reconnect by themselves.
-- **The TV says phones can't reach the table.** The TV has lost its connection to the relay. It keeps retrying. Hosted play needs an internet connection; offline play needs the `npm start` terminal to stay open.
-- **The TV says the table opened in another window.** Only one screen can run a table. Use the newest window and close the other.
+- **A phone says it's waiting for the shared screen.** That window is closed, asleep, or offline. Reopen the table there, and phones reconnect by themselves.
+- **The shared screen says phones can't reach the table.** It has lost its connection to the relay. It keeps retrying. Hosted play needs an internet connection; offline play needs the `npm start` terminal to stay open.
+- **The shared screen says the table opened in another window.** Only one screen can run a table. Use the newest window and close the other.
 - **A phone can't open the code offline.** Check that it's on the same Wi-Fi as the host. If the host has several network interfaces, set `JOIN_ORIGIN` to an address the phone can reach. For example, on macOS or Linux use `JOIN_ORIGIN=http://192.168.1.20:4263 npm start`.
-- **Someone refreshed their browser.** Reopen the same link in the same browser. A player's seat lives in their browser storage, and the game lives in the TV's.
-- **A phone died or lost its seat.** After the deal, expand **Help a player rejoin** on the TV and choose the player. Have them scan the code with the new device, or use **Copy link** and send it privately. Each link works once, expires after 15 minutes, and signs the old device out.
+- **Someone refreshed their browser.** Reopen the same link in the same browser. A player's seat lives in their browser storage, and the game lives in the shared screen's.
+- **A phone died or lost its seat.** After the deal, expand **Help a player rejoin** on the shared screen and choose the player. Have them scan the code with the new device, or use **Copy link** and send it privately. Each link works once, expires after 15 minutes, and signs the old device out.
 
 ## Accessibility
 

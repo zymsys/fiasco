@@ -9,7 +9,7 @@ export function helpPage() {
     '<a class="download" download="'+titleOf(markdown).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.md" data-template="'+i+'" href="#">Download '+titleOf(markdown)+'</a>').join('');
   return `
 <p class="stage">Help</p><h1 tabindex="-1">How to play Bad Plan</h1>
-<p class="lead">Bad Plan runs a game of <cite>Fiasco</cite> for 3–5 people: one shared screen for the table, and a private hand on each player’s phone.</p>
+<p class="lead">Bad Plan runs a game of <cite>Fiasco</cite> for 3–5 people: one shared screen for the table, such as a laptop or a TV, and a private hand on each player’s phone.</p>
 <nav class="panel" aria-label="Help sections"><ul class="twists">
 <li><a href="#help/start">Start a game</a></li><li><a href="#help/discord">Play over Discord</a></li><li><a href="#help/play">During the game</a></li>
 <li><a href="#help/decks">Import and write decks</a></li><li><a href="#help/playset">Playset format</a></li><li><a href="#help/engine">Engine format</a></li>
@@ -17,16 +17,16 @@ export function helpPage() {
 
 <section class="panel" id="start"><h2>Start a game</h2>
 <ol>
-<li>On the computer connected to your TV, open this site and choose <strong>Start a new table</strong>. Choose <strong>Full screen</strong> and keep this window open: it runs the game.</li>
-<li>Everyone scans the code on the TV with their phone and enters a name. <strong>The first player to join is the host player</strong>: their phone gets the controls for seating, dealing, and starting scenes. The TV never holds a hand, so the host joins from a phone too.</li>
+<li>Pick a computer everyone can see: a laptop in the middle of the table, or a computer connected to the TV. Open this site there and choose <strong>Start a new table</strong>. This window is the <strong>shared screen</strong>. Choose <strong>Full screen</strong> and keep it open: it runs the game.</li>
+<li>Everyone scans the code on the shared screen with their phone and enters a name. <strong>The first player to join is the host player</strong>: their phone gets the controls for seating, dealing, and starting scenes. The shared screen never holds a hand, so the host joins from a phone too.</li>
 <li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Before dealing, the host player can move people earlier or later in the circle.</li>
 <li>The host player chooses a playset and an Engine and taps <strong>Deal cards</strong>. For a first game, use <strong>Last Broadcast</strong> and <strong>Studio Engine</strong>, which come with the app.</li>
 </ol>
 <p>Unfinished tables are listed when you open the site again on the same computer and browser.</p></section>
 
 <section class="panel" id="discord"><h2>Play over Discord</h2>
-<p>In the TV lobby, choose <strong>Copy invite link</strong> and paste it into your group’s private chat. Anyone with the link can join the table, so don’t post it publicly. Remote players open it on a phone or computer; people on the couch can still scan the code.</p>
-<p>Share the TV window in your call if you want everyone to see the table. It never shows anyone’s hand.</p></section>
+<p>In the lobby on the shared screen, choose <strong>Copy invite link</strong> and paste it into your group’s private chat. Anyone with the link can join the table, so don’t post it publicly. Remote players open it on a phone or computer; people on the couch can still scan the code.</p>
+<p>Share the shared screen’s window in your call if you want everyone to see the table. It never shows anyone’s hand.</p></section>
 
 <section class="panel" id="play"><h2>During the game</h2>
 <ul>
@@ -35,11 +35,11 @@ export function helpPage() {
 <li><strong>Length.</strong> A standard game is four rounds, with the Tilt after round two. The host player can skip ahead to the Tilt after round one, or go to the Aftermath after any round.</li>
 <li><strong>Aftermath.</strong> Each player may give away one facedown outcome, then everyone reveals their ending in turn. The credits offer a story recap to paste into your group chat.</li>
 <li><strong>Let’s Not.</strong> Anyone can pause play to revise a scene, and the app doesn’t say who called it. The host player can undo the last few steps from <strong>Host tools</strong>.</li>
-<li><strong>Lost a phone?</strong> On the TV, open <strong>Help a player rejoin</strong> and choose the player. The code or copied link works once, for 15 minutes, and signs the old device out.</li>
+<li><strong>Lost a phone?</strong> On the shared screen, open <strong>Help a player rejoin</strong> and choose the player. The code or copied link works once, for 15 minutes, and signs the old device out.</li>
 </ul></section>
 
 <section class="panel" id="decks"><h2>Import and write decks</h2>
-<p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the TV lobby and choose the files. They appear in the host player’s deck pickers before the deal.</p>
+<p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the lobby on the shared screen and choose the files. They appear in the host player’s deck pickers before the deal.</p>
 <p><strong>Purchased decks.</strong> Import the print-and-play card PDFs from the 2019 boxed edition of <cite>Fiasco</cite>, one file per deck. The rulebook, board, reference cards, and tuckboxes aren’t decks.</p>
 <p><strong>Your own decks</strong> are plain text files in Markdown, ending in <code>.md</code>. Write them in any text editor, such as TextEdit in plain-text mode or Notepad. The easiest start is a copy of a built-in deck:</p>
 <div class="actions">${templates}</div>
@@ -96,16 +96,16 @@ ${code(`# Studio Engine
 </ul></section>
 
 <section class="panel" id="privacy"><h2>Where your game lives</h2>
-<p>The TV screen runs the game and saves your tables and imported decks in that browser. Nothing is uploaded: phones only receive the cards dealt to them. Phones connect to the TV through a relay that forwards sealed messages. The key that opens them travels only in the invite link, after the <code>#</code>, and browsers never send that part of a link to a server.</p>
+<p>The shared screen runs the game and saves your tables and imported decks in that browser. Nothing is uploaded: phones only receive the cards dealt to them. Phones connect to it through a relay that forwards sealed messages. The key that opens them travels only in the invite link, after the <code>#</code>, and browsers never send that part of a link to a server.</p>
 <p>Clearing this site’s browser data removes your saved tables and imported decks. Keep your deck files so you can import them again.</p></section>
 
 <section class="panel" id="trouble"><h2>Troubleshooting</h2>
 <ul>
-<li><strong>A phone says it’s waiting for the host screen.</strong> The TV window is closed, asleep, or offline. Reopen the table on the TV and phones reconnect by themselves.</li>
-<li><strong>The TV says phones can’t reach the table.</strong> The TV has lost its internet connection. It keeps trying.</li>
-<li><strong>The TV says the table opened in another window.</strong> Only one screen can run a table. Use the newest window.</li>
+<li><strong>A phone says it’s waiting for the shared screen.</strong> That window is closed, asleep, or offline. Reopen the table there and phones reconnect by themselves.</li>
+<li><strong>The shared screen says phones can’t reach the table.</strong> That computer has lost its internet connection. It keeps trying.</li>
+<li><strong>The shared screen says the table opened in another window.</strong> Only one screen can run a table. Use the newest window.</li>
 <li><strong>An import fails with a line number.</strong> Check that line against the formats above. Every card needs a <code>- </code> at the start, and <code>Name:</code> lines must be indented under their card.</li>
-<li><strong>Someone refreshed their browser.</strong> Reopen the same link in the same browser to keep the seat. Otherwise, use a rejoin link from the TV.</li>
+<li><strong>Someone refreshed their browser.</strong> Reopen the same link in the same browser to keep the seat. Otherwise, use a rejoin link from the shared screen.</li>
 </ul></section>
 <p><a href="#">Back to the screening room</a></p>`;
 }
