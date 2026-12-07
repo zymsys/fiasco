@@ -3,41 +3,106 @@ const [, role, id] = location.pathname.split('/');
 const tv = role === 'tv';
 const app = document.querySelector('#app');
 const error = document.querySelector('#error');
+const notice = document.querySelector('#notice');
+const live = document.querySelector('#live');
+const titlecard = document.querySelector('#titlecard');
+document.documentElement.classList.toggle('tv',tv);
 let state, selected, busy = false, reading = false;
-let importStatus = '';
+let importStatus = '', rejoin = null, lastEvent = null, lastCue = '', lastEra, lastRemote = '', noticeTimer, cardTimer;
 const selectDeck = (label,field,names,preferred) => '<label for="deck-'+field+'">'+label+'</label><select id="deck-'+field+'" name="'+field+'">'+names.map(n=>'<option'+(n===preferred?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
 const storageKey = 'fiasco-seat-'+id;
 const inviteKey = 'fiasco-invite-'+id;
-if (role==='join' && /^#[a-f0-9]{48}$/.test(location.hash)) {
-  sessionStorage.setItem(inviteKey,location.hash.slice(1));
+// An invite carries the remote table key. A host-issued rejoin link adds a one-use seat code.
+const link = role==='join' && location.hash.match(/^#([a-f0-9]{48})?-?(?:seat-([a-f0-9]{32}))?$/);
+if (link && (link[1] || link[2])) {
+  if (link[1]) sessionStorage.setItem(inviteKey,link[1]);
   history.replaceState(null,'',location.pathname);
 }
+const claimCode = link ? link[2] : '';
 const inviteToken = sessionStorage.getItem(inviteKey);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const btn = (type,label,props={},cls='') => '<button class="'+cls+'" data-command="'+esc(JSON.stringify({type,...props}))+'">'+esc(label)+'</button>';
+const btn = (type,label,props={},cls='',aria='') => '<button class="'+cls+'"'+(aria ? ' aria-label="'+esc(aria)+'"':'')+' data-command="'+esc(JSON.stringify({type,...props}))+'">'+esc(label)+'</button>';
 const actions = (...buttons) => '<div class="actions">'+buttons.join('')+'</div>';
-const heading = (phase,title,help='') => '<p class="stage">'+esc(phase)+'</p><h1>'+esc(title)+'</h1><p class="lead">'+esc(help)+'</p>';
+// The heading takes focus when a control disappears, so keyboard and screen reader users land on the new step.
+const heading = (phase,title,help='',byline='') => (cue() ? '<p class="cue">Your move</p>':'')+'<p class="stage">'+esc(phase)+'</p><h1 tabindex="-1">'+esc(title)+'</h1>'+
+  (byline ? '<p class="byline">'+esc(byline)+'</p>':'')+'<p class="lead">'+esc(help)+'</p>';
 const form = (type,content,label) => '<form data-type="'+type+'">'+content+'<button>'+label+'</button></form>';
 const nameField = (label,value='') => '<label>'+label+'<input name="name" required maxlength="40" autocomplete="off" value="'+esc(value)+'"></label>';
 const player = i => state.players[i]?.character || state.players[i]?.name || '';
+const actor = i => state.players[i]?.character ? 'Played by '+state.players[i].name : '';
+const list = items => items.length < 3 ? items.join(' and ') : items.slice(0,-1).join(', ')+' and '+items.at(-1);
 const pair = i => player(i)+' & '+player((i+1)%state.players.length);
+const sign = s => s === 'positive' ? 'Positive':'Negative';
+const signs = ['positive','negative'];
+const act = () => state.round > 2 ? 'Act Two':'Act One';
+const actRound = () => state.round > 2 ? state.round-2 : state.round;
+// Totals use the rulebook’s names. “Negative 10” would read as a bad ending, and red 10 is a great one.
+const score = e => e.score ? (e.score > 0 ? 'Blue ':'Red ')+Math.abs(e.score) : 'Zero';
+const totals = 'Blue totals come from positive outcomes and red totals from negative ones. In either color, a bigger number is a better ending.';
 const active = () => !tv && state.turn === state.seat;
 const director = () => !tv && state.seat === 0;
-const roster = () => '<ol class="roster">'+state.players.map((p,i)=>'<li>'+esc(p.name)+(i === 0 ? ' · Host':'')+'</li>').join('')+'</ol>';
+// What this player has to do right now, if anything. It drives the badge, the tab title, and the spoken prompt.
+function cue() {
+  const s = state;
+  if (tv || !s || s.seat < 0 || s.paused) return '';
+  const mine = s.turn === s.seat;
+  switch (s.phase) {
+    case 'relationships': case 'details': return mine ? 'It’s your turn to place a card.':'';
+    case 'characters': return !s.players[s.seat].character ? 'Name your character.' : s.seat === 0 && s.players.every(p=>p.character) ? 'Everyone has a name. Start the scenes.':'';
+    case 'scene':
+      if (s.drawn) return mine ? 'Play out your scene, then call the cut.':'';
+      if (!s.mode) return mine ? 'It’s your scene. Choose Establish or Resolve.':'';
+      if (s.mode === 'Resolve') return mine ? 'Choose your outcome.':'';
+      return mine ? '' : s.split ? 'The group is split. Talk it over until everyone agrees.' : s.myVote ? '':'Choose how the scene ends.';
+    case 'break': return s.seat === 0 ? 'Choose what happens next.':'';
+    case 'tilt': return s.choices.some(o=>o.seats.includes(s.seat)) ? 'Choose a Tilt.':'';
+    case 'judgment': return mine ? 'It’s your turn in Judgment.':'';
+    case 'epilogue': return !s.done && s.endings[s.shown].seat === s.seat ? 'Reveal your ending.':'';
+  }
+  return '';
+}
+function seatTools(i) {
+  const name = state.players[i].name, last = state.players.length-1;
+  if (!director()) return i === state.seat ? btn('remove','Leave table',{who:i},'secondary small') : '';
+  if (!i) return '';
+  return (i > 1 ? btn('move','Earlier',{who:i,by:-1},'secondary small','Move '+name+' earlier'):'')+(i < last ? btn('move','Later',{who:i,by:1},'secondary small','Move '+name+' later'):'')+
+    btn('remove','Remove',{who:i},'secondary small','Remove '+name);
+}
+const roster = () => '<ol class="roster">'+state.players.map((p,i)=>'<li><span>'+esc(p.name)+(i === 0 ? ' · Host':'')+'</span>'+(tv ? '' : '<span class="seat-tools">'+seatTools(i)+'</span>')+'</li>').join('')+'</ol>';
 function lobby() {
   const count = state.players.length;
-  const list = '<section class="panel"><h2>Cast · '+count+' / 5</h2>'+roster()+'</section>';
-  if (tv) return '<div class="lobby"><div>'+heading('Casting call','Take a seat.','Scan the code on your phone. Join in seating order to choose your neighbors.')+list+
-    '<p class="muted">'+(count ? 'The first player can deal from their phone once three people join.' : 'Waiting for the first player.')+'</p></div>'+
-    '<figure class="ticket"><img alt="Scan to join this table" src="/api/'+id+'/qr"><figcaption><strong>Join this table</strong><br><a href="'+esc(state.joinUrl)+'">'+esc(state.joinUrl)+'</a></figcaption></figure></div>'+
-    (['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? '<details><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple></details><p role="status">'+esc(importStatus)+'</p>' : '');
-  if (state.seat < 0) return heading('Casting call','Take a seat.','Join in the order you want to sit around the circle.')+form('join',nameField('Your name'),'Join table')+list;
-  return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Deal when everyone has joined.' : 'Waiting for the host to deal.')+list+
+  const cast = '<section class="panel"><h2>Cast · '+count+' / 5</h2>'+roster()+'</section>';
+  if (tv) return '<div class="lobby"><div>'+heading('Casting call','Take a seat.','Scan the code on your phone. Neighbors in this list share a relationship, and the last player sits next to the first.')+cast+
+    '<p class="muted">'+(count ? 'The host can rearrange the circle and deal from their phone once three people join.' : 'Waiting for the first player.')+'</p></div>'+
+    '<figure class="ticket"><img alt="Scan to join this table" src="/api/'+id+'/qr"><figcaption><strong>Join this table</strong><br><a href="'+esc(state.joinUrl)+'">'+esc(state.joinUrl)+'</a></figcaption></figure></div>';
+  if (state.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. The host can rearrange the circle before dealing.')+form('join',nameField('Your name'),'Join table')+cast;
+  return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Arrange the circle, then deal when everyone has joined.' : 'Waiting for the host to deal.')+cast+
     (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+selectDeck('Engine','engine',state.engines,state.defaultEngine),'Deal cards'):'');
 }
+const inPlay = () => ['scene','break','tilt','judgment','epilogue'].includes(state.phase);
+const stacks = p => inPlay() ? '<span class="stacks"><span class="chip positive">'+p.positive+' positive</span><span class="chip negative">'+p.negative+' negative</span></span>':'';
+const bond = (i,label,spot) => {
+  const e = state.edges[i];
+  return '<li class="bond'+(spot ? ' spot':'')+'">'+label+'<div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>':'')+'</li>';
+};
+// The circle, top to bottom: each player, then the relationship they share with the next one down. The last one wraps around to the first.
+function ring() {
+  const n = state.players.length, t = state.turn;
+  const spot = ['scene','judgment'].includes(state.phase) ? t : -1;
+  const lit = state.phase === 'scene' ? [t,(t+n-1)%n] : [];
+  return '<ol class="ring">'+state.players.map((p,i)=>'<li class="seat'+(i === spot ? ' spot':'')+'"><strong>'+esc(player(i))+'</strong>'+(p.character ? ' <span>'+esc(p.name)+'</span>':'')+
+    (i === spot ? ' <em class="tag">In the spotlight</em>':'')+stacks(p)+'</li>'+
+    bond(i,i === n-1 ? '<strong>'+esc(pair(i))+', back around</strong>' : '<span class="sr">'+esc(pair(i))+': </span>',lit.includes(i))).join('')+'</ol>';
+}
+// The TV always shows the table. Nobody is at the host computer to open it during a scene.
 function board() {
-  const rows = state.edges.map((e,i) => '<li><strong>'+esc(pair(i))+'</strong><div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>' : '')+'</li>').join('');
-  return '<details id="board" '+(tv && ['relationships','details','characters'].includes(state.phase) ? 'open':'')+'><summary>Relationships around the circle</summary><ol class="pairs">'+rows+'</ol></details>';
+  if (tv) return '<section class="table" aria-label="The table">'+ring()+'</section>';
+  return '<details id="board"><summary>The whole table</summary>'+ring()+'</details>';
+}
+function yours() {
+  const n = state.players.length, me = state.seat;
+  const other = edge => edge === me ? (me+1)%n : edge;
+  return '<section class="panel"><h2>Your relationships</h2><ul class="pairs">'+[(me+n-1)%n,me].map(edge=>bond(edge,'<strong>With '+esc(player(other(edge))+(state.players[other(edge)].character ? ' ('+state.players[other(edge)].name+')':''))+'</strong>')).join('')+'</ul></section>';
 }
 function setup() {
   const rel = state.phase === 'relationships';
@@ -47,9 +112,9 @@ function setup() {
   const cards = state.hand.filter(c => c.pairs.length);
   if (!active()) return top+'<p class="muted">Your available cards</p>'+cards.map(c=>'<p>'+esc(c.text)+'</p>').join('');
   const choice = cards.find(c=>c.id === selected);
-  const buttons = cards.map(c=>'<button class="card" aria-pressed="'+(c === choice)+'" data-card="'+esc(c.id)+'"><small>'+esc(c.kind)+'</small>'+esc(c.text)+'</button>').join('');
+  const buttons = cards.map(c=>'<button class="card" data-card="'+esc(c.id)+'"><small>'+esc(c.kind)+'</small>'+esc(c.text)+'</button>').join('');
   const pick = choice ? '<h2>Place between</h2>'+actions(...choice.pairs.map(edge => btn('place',pair(edge),{edge,card:choice.id}))) : '';
-  return top+(choice ? '<p class="card">'+esc(choice.text)+'</p>'+pick+btn('unselect','Choose a different card',{},'secondary') :
+  return top+(choice ? '<div class="card"><small>'+esc(choice.kind)+'</small>'+esc(choice.text)+'</div>'+pick+btn('unselect','Choose a different card',{},'secondary') :
     '<section class="panel"><h2>Your hand</h2>'+(buttons || '<p>You have no matching cards. Pass to the next player.</p>')+'</section>')+actions(btn('pass','Pass turn',{},'secondary'));
 }
 function characters() {
@@ -67,74 +132,187 @@ function characters() {
     '<ul class="roster">'+state.players.map(p=>'<li>'+esc(p.name)+' · '+esc(p.character || 'Choosing a name')+'</li>').join('')+'</ul>'+
     (director() && all ? actions(btn('scenes','Start scenes')):'');
 }
+const piles = () => '<p class="piles">Outcomes left <span class="chip positive">'+state.piles.positive+' positive</span><span class="chip negative">'+state.piles.negative+' negative</span></p>';
 function scene() {
   const s = state;
-  const context = 'Round '+s.round+' · Scene '+(s.turn+1)+' of '+s.players.length;
+  const context = act()+' · Round '+actRound()+' · Scene '+(s.turn+1)+' of '+s.players.length;
   const who = player(s.turn);
   let help = 'Choose Establish to set the scene, or Resolve to choose how it ends.';
-  if (s.mode === 'Establish') help = who+' sets the scene. Everyone else decides whether it ends well or badly for '+who+'.';
+  if (s.mode === 'Establish') help = who+' sets the scene. Everyone else decides whether it ends well or badly for them.';
   if (s.mode === 'Resolve') help = 'Everyone else sets the scene. '+who+' chooses the outcome.';
   if (s.drawn) help = 'Play out the '+s.drawn+' ending. '+who+' calls the cut when the scene is over.';
-  let html = heading(context,who+'’s scene',help);
+  let html = heading(context,who+'’s scene',help,actor(s.turn));
   if (!s.mode && active()) html += actions(...['Establish','Resolve'].map(mode=>btn('mode',mode,{mode})));
-  if (s.drawn) return html+(active() ? actions(btn('cut','End scene')):'');
-  if (s.mode === 'Establish') html += '<p>'+s.voted+' of '+(s.players.length-1)+' votes in.'+(s.tied ? ' Tied. Discuss it, then change a vote.':'')+'</p>';
+  if (s.drawn) return html+(active() ? actions(btn('cut','Cut! End the scene')):'')+piles();
+  // The reference card’s questions, for whoever is setting the scene. Kickers take their place in the opening scene.
+  if (!s.kickers.length) html += '<p class="prompt">Where is the scene, and who is there? What do they want, and how will they try to get it?</p>';
+  const said = v => esc(list(s.split[v].map(i=>s.players[i].name)))+' '+(s.split[v].length > 1 ? 'say':'says')+' '+v;
+  if (s.split) html += '<p class="status">Split: '+signs.filter(v=>s.split[v].length).map(said).join('; ')+'. Talk it over until everyone agrees.'+(tv ? '':' Anyone can give way by changing their choice.')+'</p>';
+  else if (s.mode === 'Establish') html += '<p class="status">Waiting on '+esc(list(s.waiting.map(i=>s.players[i].name)))+' to choose. The outcome is drawn when everyone agrees.</p>';
   if (!tv && (s.mode === 'Establish' && !active() || s.mode === 'Resolve' && active())) {
-    html += actions(...s.available.map(sign=>btn('outcome',(s.myVote === sign ? 'Voted ' : '')+sign,{sign},sign)));
+    html += actions(...s.available.map(v=>btn('outcome',s.myVote === v ? 'You chose '+v : sign(v),{sign:v},v)));
   }
+  html += piles();
+  if (s.kickers.length) html += '<section class="panel"><h2>Not sure how to begin? Borrow a Kicker.</h2><ul class="twists">'+s.kickers.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul></section>';
   return html;
 }
 function intermission() {
   const r = state.round;
-  const help = r === 1 ? 'Play another round of Act One, choose the Tilt to start Act Two, or wrap up with the Aftermath.' :
-    r === 2 ? 'Act One is complete. Continue to choose the Tilt, or go straight to Judgment.' :
-    r === 4 ? 'Both standard acts are complete. Take your Aftermath or play an extra round.' : 'Go around the circle again or move to Judgment and the Aftermath.';
-  const top = heading('Between rounds','Round '+r+' complete.',help);
-  if (!director()) return top+'<p>The host chooses on their phone.</p>';
+  const help = r === 1 ? 'Play the second round of Act One, go straight to the Tilt, or wrap up with the Aftermath.' :
+    r === 2 ? 'Act One is complete. Continue to choose the Tilt, or go straight to the Aftermath.' :
+    r === 3 ? 'Play the second round of Act Two, or go to the Aftermath.' :
+    r === 4 ? 'Both acts are complete. Take your Aftermath or play an extra round.' : 'Go around the circle again or move to the Aftermath.';
+  const top = heading('Between rounds',act()+', round '+actRound()+' complete.',help);
+  if (!director()) return top+'<p class="status">'+esc(state.players[0].name)+' chooses on the host phone.</p>';
   return top+actions(
-    btn('continue',r === 2 ? 'Choose the Tilt' : 'Play round '+(r+1)),
+    btn('continue',r === 2 ? 'Choose the Tilt' : r === 1 ? 'Play Act One, round 2' : r === 3 ? 'Play Act Two, round 2' : 'Play an extra round'),
     r === 1 ? btn('skipToTilt','Skip to the Tilt',{},'secondary') : '',
     btn('finish',r === 1 ? 'Skip to Aftermath' : 'Go to Aftermath',{},'secondary')
   );
 }
 function tilt() {
-  return heading('Between acts','The Tilt','Pick one twist from each available color for Act Two. Tied players choose together.')+
-    state.choices.map(o=>'<section class="panel"><h2>'+esc(o.sign)+' · '+esc(o.seats.map(player).join(' & '))+'</h2>'+o.cards.map(c=>!tv && o.seats.includes(state.seat) ? btn('tilt',c.value+' · '+c.text,{sign:o.sign,card:c.id},'card') : '<p>'+esc(c.value+' · '+c.text)+'</p>').join('')+'</section>').join('');
+  return heading('Between acts','The Tilt','Pick one twist from the positive (blue) cards and one from the negative (red) cards for Act Two. Tied players choose together.')+
+    state.choices.map(o=>'<section class="panel"><h2>'+sign(o.sign)+' · '+esc(list(o.seats.map(player)))+' '+(o.seats.length > 1 ? 'choose':'chooses')+'</h2>'+(!tv && o.seats.includes(state.seat) ? o.cards.map(c=>btn('tilt',c.value+' · '+c.text,{sign:o.sign,card:c.id},'card')).join('') :
+      '<ul class="twists">'+o.cards.map(c=>'<li>'+esc(c.value+' · '+c.text)+'</li>').join('')+'</ul>')+'</section>').join('');
 }
 function judgment() {
-  let html = heading('Aftermath · Judgment',player(state.turn)+'’s turn','You may give one facedown outcome to another character. Tell them why, or keep your cards.');
+  let html = heading('Aftermath · Judgment',player(state.turn)+'’s turn','You may give one facedown outcome to another character. Tell them why, or keep your cards. A stack that is mostly positive or mostly negative usually ends well. An even mix usually ends badly.',actor(state.turn));
   if (active()) {
     const cards = state.owned.filter(c=>!c.shown);
-    if (cards.length) html += form('judge','<label>Outcome<select name="card">'+cards.map((c,i)=>'<option value="'+esc(c.id)+'">'+esc(c.sign)+' · card '+(i+1)+'</option>').join('')+'</select></label><label>Give to<select name="to">'+state.players.map((p,i)=>i === state.seat ? '' : '<option value="'+i+'">'+esc(player(i))+'</option>').join('')+'</select></label>','Give card');
+    if (cards.length) html += form('judge','<label>Outcome<select name="card">'+cards.map((c,i)=>'<option value="'+esc(c.id)+'">'+sign(c.sign)+' · card '+(i+1)+'</option>').join('')+'</select></label><label>Give to<select name="to">'+state.players.map((p,i)=>i === state.seat ? '' : '<option value="'+i+'">'+esc(player(i))+'</option>').join('')+'</select></label>','Give card');
     html += actions(btn('judge','Keep my cards',{},'secondary'));
   }
   return html;
 }
+function recapText() {
+  const s = state, lines = ['**Fiasco: '+s.playset+'**','','**Cast**'];
+  for (const e of s.endings) lines.push('• '+player(e.seat)+' ('+s.players[e.seat].name+'), '+score(e)+': '+e.text);
+  lines.push('','**Relationships**');
+  s.edges.forEach((e,i)=>lines.push('• '+pair(i)+': '+e.relationship.text+' ('+e.detail.kind+': '+e.detail.text+')'));
+  if (s.tilt.length) lines.push('','**The Tilt**',...s.tilt.map(c=>'• '+c.text));
+  return lines.join('\n');
+}
 function epilogue() {
-  return heading('Aftermath','Roll credits.','In order, read your result and tell everyone how your character’s story ends.')+
-    state.endings.map(e=>'<section class="panel"><h2>'+esc(player(e.seat))+' · '+(e.score < 0 ? 'Red ': e.score > 0 ? 'Blue ':'')+Math.abs(e.score)+'</h2><p>'+esc(e.text)+'</p></section>').join('')+(tv ? '<p><a href="/" style="color:var(--gold)">Open a new table</a></p>':'');
+  const s = state, told = s.endings.slice(0,s.shown), last = told.at(-1), next = s.endings[s.shown];
+  let html = last ? heading('Aftermath · Ending '+s.shown+' of '+s.endings.length,player(last.seat)+' · '+score(last),last.text,actor(last.seat)) :
+    heading('Aftermath','The endings','One at a time, reveal your ending and tell everyone how your character’s story ends. '+player(next.seat)+' goes first. '+totals);
+  if (!s.done) {
+    const mine = !tv && next.seat === s.seat;
+    html += mine ? actions(btn('reveal','Reveal my ending')) : '<p class="status">'+(last ? 'Next, ':'')+esc(player(next.seat))+' reveals their ending.</p>'+
+      (director() ? actions(btn('reveal','Reveal it for '+player(next.seat),{},'secondary')):'');
+  }
+  // Phones keep every ending to reread. The TV has room for the one being told.
+  if (!tv && told.length > 1) html += told.slice(0,-1).reverse().map(e=>'<section class="panel"><h2>'+esc(player(e.seat))+' · '+score(e)+'</h2><p>'+esc(e.text)+'</p></section>').join('');
+  if (!s.done) return html;
+  return html+'<section class="panel"><h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
+    '<details id="recap"><summary>Story recap to share</summary><p>Copy the cast, relationships, Tilt and endings into your group chat.</p><textarea id="recap-text" readonly rows="10" aria-label="Story recap">'+esc(recapText())+'</textarea>'+
+    actions(btn('copyRecap','Copy recap'))+'</details>'+(tv ? '<p><a href="/">Open a new table</a></p>':'');
+}
+function seatLinks() {
+  let html = '<details id="seats"><summary>Help a player rejoin</summary><p>Make a one-use link for someone whose phone lost its seat. Their old device is signed out.</p>'+
+    actions(...state.players.map((p,i)=>btn('seatLink',p.name,{seat:i},'secondary','Rejoin link for '+p.name)));
+  if (rejoin) html += '<figure class="ticket rejoin"><img alt="Scan to rejoin as '+esc(rejoin.name)+'" src="data:image/svg+xml,'+esc(encodeURIComponent(rejoin.qr))+'"><figcaption><strong>Rejoin as '+esc(rejoin.name)+'</strong><br>'+
+    'This code works once and expires in 15 minutes. Anyone who sees it can take the seat, so send remote players the copied link privately.</figcaption></figure>'+
+    actions(btn('copyRejoin','Copy link'),rejoin.remote ? btn('copyRejoin','Copy remote link',{remote:true}):'',btn('seatDone','Done',{},'secondary'));
+  return html+'</details>';
+}
+function remotePanel() {
+  const {invite,message} = state.remote;
+  let html = '';
+  if (invite) html = '<section class="panel"><h2>Remote play</h2><label>Discord player invite<input readonly id="remote-invite" value="'+esc(invite)+'"></label>'+
+    actions(btn('copyInvite','Copy invite'),btn('remoteStop','Stop remote play',{},'secondary'))+'</section>';
+  else if (!state.done) html = '<details id="remote"><summary>Play remotely</summary><p>Open a temporary router port for this table. Anyone with the invite can connect directly to your public IP over unencrypted HTTP. Keep this host screen open during play.</p>'+btn('remoteStart','Start remote play')+'</details>';
+  return html+(message ? '<p>'+esc(message)+'</p>':'');
+}
+const sections = ['main','ticker','yours','tilt','table','foot','import','remote','seats'];
+const painted = {};
+const keyOf = el => !el || !app.contains(el) ? '' : el.id ? '#'+el.id : el.dataset.command ? 'c'+el.dataset.command : el.dataset.card ? 'k'+el.dataset.card :
+  'backName' in el.dataset ? 'b'+el.dataset.backName : el.name ? 'n'+el.name : el.tagName === 'SUMMARY' ? 's'+el.parentElement.id : el.type === 'submit' ? 'f'+el.form?.dataset.type : '';
+// Replace only the sections that changed, and carry focus, typed values and open panels across the update.
+function paint(html) {
+  if (!app.querySelector('[data-section]')) app.innerHTML = sections.map(key=>'<div data-section="'+key+'"></div>').join('');
+  const held = document.activeElement, focus = keyOf(held), inApp = app.contains(held);
+  const caret = inApp && held.tagName === 'INPUT' ? [held.selectionStart,held.selectionEnd] : null;
+  for (const key of sections) {
+    const next = html[key] || '';
+    if (painted[key] === next) continue;
+    const box = app.querySelector('[data-section="'+key+'"]');
+    const open = new Map([...box.querySelectorAll('details[id]')].map(d=>[d.id,d.open]));
+    const typed = new Map([...box.querySelectorAll('form [name]')].map(f=>[f.form.dataset.type+'/'+f.name,f.value]));
+    box.innerHTML = next;
+    painted[key] = next;
+    for (const d of box.querySelectorAll('details[id]')) if (open.has(d.id)) d.open = open.get(d.id);
+    for (const f of box.querySelectorAll('form [name]')) {
+      const value = typed.get(f.form.dataset.type+'/'+f.name);
+      if (value !== undefined && (f.tagName !== 'SELECT' || [...f.options].some(o=>o.value === value))) f.value = value;
+    }
+  }
+  if (inApp && !app.contains(document.activeElement)) {
+    const same = focus && [...app.querySelectorAll('button,input,select,textarea,summary,a')].find(el=>keyOf(el) === focus);
+    (same || app.querySelector('h1'))?.focus();
+    if (same && caret) try { same.setSelectionRange(...caret); } catch {}
+  }
+}
+// The live region exists from page load, so screen readers announce each change to it.
+function tell(text) {
+  live.textContent = '';
+  setTimeout(()=>{ live.textContent = text; },60);
+}
+function note(text) {
+  notice.textContent = text;
+  clearTimeout(noticeTimer);
+  if (text) noticeTimer = setTimeout(()=>{ notice.textContent = ''; },6000);
+}
+function announce() {
+  const events = state.events || [], mine = cue();
+  const lines = lastEvent === null ? [] : events.filter(e=>e.n > lastEvent).map(e=>e.text);
+  if (mine && mine !== lastCue) {
+    lines.push(mine);
+    if (lastEvent !== null) navigator.vibrate?.(200);
+  }
+  const remote = state.remote?.message || '';
+  if (remote && remote !== lastRemote) lines.push(remote);
+  lastEvent = events.at(-1)?.n ?? 0; lastCue = mine; lastRemote = remote;
+  if (lines.length) tell(lines.join(' '));
+  document.title = (mine ? '● Your move · ':'')+'Fiasco • '+(tv ? 'TV':'Screening room');
+}
+// A title card marks each act on the TV. It is decoration: the announcement carries the same news.
+function marquee() {
+  const era = state.phase === 'scene' ? act() : state.phase === 'tilt' ? 'The Tilt' : state.phase === 'judgment' ? 'The Aftermath':'';
+  if (!era) { if (lastEra === undefined) lastEra = ''; return; }
+  if (tv && lastEra !== undefined && era !== lastEra) {
+    titlecard.textContent = era;
+    titlecard.hidden = false;
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(()=>{ titlecard.hidden = true; },2800);
+  }
+  lastEra = era;
 }
 function render() {
-  const open = document.querySelector('#board')?.open;
-  const phase = state.phase;
-  app.className = tv ? '' : 'phone';
-  if (state.paused) app.innerHTML = heading('Let’s Not','Pause the scene.','Take a moment together. Rewind or change the last detail before continuing.')+(tv ? '' : actions(btn('resume','Resume play')));
-  else if (!tv && state.seat < 0 && phase !== 'lobby') app.innerHTML = heading('Table in play','Seats are closed.','Return with the browser you used to join.');
+  const s = state, phase = s.phase, html = {};
+  app.className = !tv ? 'phone' : s.edges.length ? 'staged':'';
+  if (!tv && s.seat < 0 && phase !== 'lobby') html.main = heading('Table in play','Seats are closed.','Return with the browser you used to join, or ask the host for a rejoin link.');
   else {
     const pages = {lobby,relationships:setup,details:setup,characters,scene,break:intermission,tilt,judgment,epilogue};
-    app.innerHTML = pages[phase]();
-    if (state.tilt.length) app.innerHTML += '<section class="panel"><h2>In play · Tilt</h2>'+state.tilt.map(c=>'<p>'+esc(c.text)+'</p>').join('')+'</section>';
-    if (state.edges.length) app.innerHTML += board();
-    if (!tv && state.seat >= 0 && phase !== 'epilogue') app.innerHTML += '<div class="foot">'+btn('pause','Let’s Not',{},'secondary')+'</div>';
+    html.main = s.paused ? heading('Let’s Not','Play is paused.','Take a moment together. Change the last detail, or ask the host to rewind a step. Resume when everyone is ready.')+(tv ? '' : actions(btn('resume','Resume play'))) : pages[phase]();
+    const latest = s.events?.at(-1);
+    // The endings already fill the page, so the Aftermath leaves the line to the live region.
+    if (latest && !['lobby','epilogue'].includes(phase)) html.ticker = '<p class="ticker"><span class="sr">Latest: </span>'+esc(latest.text)+'</p>';
+    if (!tv && s.seat >= 0 && s.edges.length) html.yours = yours();
+    if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+'</p>').join('')+'</section>';
+    if (s.edges.length) html.table = board();
+    if (!tv && s.seat >= 0) html.foot = '<div class="foot">'+
+      (director() && s.undo ? '<details><summary>Host tools</summary><p>Rewind the last recorded step:</p><p class="muted">'+esc(s.undo)+'</p>'+btn('undo','Undo this step',{},'secondary')+'</details>':'')+
+      (s.paused ? '' : btn('pause','Let’s Not',{},'secondary'))+'</div>';
   }
-  if (tv && state.remote) {
-    const {invite,message}=state.remote;
-    if (invite) app.innerHTML += '<section class="panel"><h2>Remote play</h2><label>Discord player invite<input readonly id="remote-invite" value="'+esc(invite)+'"></label>'+
-      actions(btn('copyInvite','Copy invite'),btn('remoteStop','Stop remote play',{},'secondary'))+'</section>';
-    else if(phase!=='epilogue') app.innerHTML += '<details><summary>Play remotely</summary><p>Open a temporary router port for this table. Anyone with the invite can connect directly to your public IP over unencrypted HTTP. Keep this host screen open during play.</p>'+btn('remoteStart','Start remote play')+'</details>';
-    if(message) app.innerHTML += '<p role="status">'+esc(message)+'</p>';
+  if (tv && phase === 'lobby' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) html.import = '<details id="import"><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple></details>'+(importStatus ? '<p>'+esc(importStatus)+'</p>':'');
+  if (tv && s.remote) {
+    html.remote = remotePanel();
+    if (phase !== 'lobby' && !s.done) html.seats = seatLinks();
   }
-  if (open && document.querySelector('#board')) document.querySelector('#board').open = true;
+  paint(html);
+  announce();
+  marquee();
   app.setAttribute('aria-busy','false');
 }
 async function request(path,data) {
@@ -146,42 +324,62 @@ async function request(path,data) {
 }
 const endpoint = route => '/api/'+id+'/'+route;
 async function refresh() {
-  if (reading || busy || (inviteToken && state?.phase==='epilogue')) return;
+  if (!role || reading || busy || (inviteToken && state?.done)) return;
   reading = true;
   try {
     const fresh = await request(endpoint('state'));
-    if (!busy && (!state || fresh.rev > state.rev || fresh.seat !== state.seat || fresh.remote?.invite !== state.remote?.invite || fresh.remote?.message !== state.remote?.message || fresh.playsets.length !== state.playsets.length || fresh.engines.length !== state.engines.length)) {
-      const draft = app.querySelector('input[name=name]');
-      const preserve = draft && state?.phase === fresh.phase && state?.seat === fresh.seat ? {value:draft.value,focus:draft===document.activeElement}:null;
-      state = fresh; render();
-      const field = app.querySelector('input[name=name]');
-      if (preserve && field) { field.value = preserve.value; if(preserve.focus) field.focus(); }
-    }
+    // A poll that started before this player’s own command can arrive late. Never step backwards.
+    if (!busy && (!state || fresh.rev >= state.rev)) { state = fresh; render(); }
     if (error.dataset.connection) {error.textContent='';delete error.dataset.connection;}
   } catch(e) { error.textContent = e.message+' · Reconnecting…';error.dataset.connection='1'; }
   finally {reading=false;}
 }
+// Phones on plain HTTP have no clipboard API, so fall back to copying from a visible field.
+async function copyText(text,field) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    field?.focus(); field?.select();
+    if (!field || !document.execCommand('copy')) throw Error('Copying is unavailable here. Select the text and copy it by hand.');
+  }
+}
 async function command(a) {
   if (busy) return;
   if (a.type === 'unselect') {selected=null; render(); return;}
+  if (a.type === 'seatDone') {rejoin=null; render(); return;}
   busy=true; error.textContent='';
   try {
-    if (a.type === 'copyInvite') {
+    if (a.type === 'newTable') {
+      const made = await request('/api/new',{});
+      location.assign('/tv/'+made.id);
+    } else if (a.type === 'copyInvite') {
       const input=document.querySelector('#remote-invite');
-      input.select();
-      await navigator.clipboard.writeText(input.value);
-      error.textContent='Invite copied.';
+      await copyText(input.value,input);
+      note('Invite copied.');
+    } else if (a.type === 'copyRejoin') {
+      await copyText(a.remote ? rejoin.remote : rejoin.link);
+      note('Rejoin link for '+rejoin.name+' copied.');
+    } else if (a.type === 'copyRecap') {
+      const field=document.querySelector('#recap-text');
+      await copyText(field.value,field);
+      note('Recap copied.');
+    } else if (a.type === 'seatLink') {
+      rejoin = await request(endpoint('seat'),{seat:a.seat});
+      note('Rejoin link ready for '+rejoin.name+'.');
     } else if (a.type === 'remoteStart' || a.type === 'remoteStop') {
-      error.textContent=a.type==='remoteStart' ? 'Contacting your router…':'Closing remote play…';
+      note(a.type==='remoteStart' ? 'Contacting your router…':'Closing remote play…');
       await request(endpoint('remote/'+(a.type==='remoteStart'?'start':'stop')),{});
-      error.textContent='';
+      note('');
     } else if (a.type === 'join') {
       const joined = await request(endpoint('join'),a);
       localStorage.setItem(storageKey,joined.token);
     } else await request(endpoint('act'),{...a,rev:state.rev,round:state.round,turn:state.turn});
     selected=null;
-  } catch(e) { error.textContent=e.message; }
-  finally { busy=false; await refresh(); }
+  } catch(e) { note(''); error.textContent=e.message; }
+  finally {
+    busy=false;
+    if (state && a.type === 'seatLink') render();
+    await refresh();
+  }
 }
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -214,12 +412,13 @@ app.addEventListener('change',async e=>{
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
-      messages.push((result.updated ? 'Added card-back names to ' : result.added ? 'Imported ' : 'Already installed: ')+result.name+'.');
+      messages.push((result.updated ? 'Updated ' : result.added ? 'Imported ' : 'Already installed: ')+result.name+'.');
     } catch(err) { messages.push(file.name+': '+err.message); }
   }
   importStatus = messages.join(' ');
   busy = false;
   render();
+  tell(importStatus);
   await refresh();
 });
 app.addEventListener('submit',e=>{
@@ -231,10 +430,39 @@ app.addEventListener('submit',e=>{
 const full=document.querySelector('#full'); full.hidden=!tv;
 full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){error.textContent=e.message;}};
 document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+// Nobody touches the host computer during a long scene, so ask the display to stay on.
+async function stayAwake() {
+  try { if (tv && document.visibilityState === 'visible') await navigator.wakeLock?.request('screen'); } catch {}
+}
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState !== 'visible') return;
+  stayAwake();
+  refresh();
+});
+function where(t) {
+  if (t.phase === 'lobby') return 'In the lobby';
+  if (['relationships','details','characters'].includes(t.phase)) return 'Setting up';
+  if (['judgment','epilogue'].includes(t.phase)) return 'In the Aftermath';
+  return (t.round > 2 ? 'Act Two':'Act One')+(t.playset ? ' of '+t.playset:'');
+}
+async function home() {
+  try {
+    const {tables} = await request('/api/tables');
+    if (!tables.length) return command({type:'newTable'});
+    app.innerHTML = heading('Screening room','Welcome back.','Pick up a saved table or start a new one.')+
+      '<ul class="roster">'+tables.map(t=>'<li><a href="/tv/'+esc(t.id)+'">'+esc(list(t.players))+'</a><span class="muted">'+esc(where(t))+'</span></li>').join('')+'</ul>'+
+      actions(btn('newTable','Start a new table'));
+    app.setAttribute('aria-busy','false');
+  } catch(e){app.innerHTML=heading('Screening room','Open the host screen',e.message);}
+}
 async function boot(){
-  if (!role) {
-    try {const {id}=await request('/api/new',{}); location.replace('/tv/'+id);}
-    catch(e){app.innerHTML=heading('Screening room','Open the host screen',e.message);}
-  } else {await refresh();setInterval(refresh,800);}
+  if (!role) return home();
+  if (claimCode) {
+    try { localStorage.setItem(storageKey,(await request(endpoint('claim'),{code:claimCode})).token); }
+    catch(e) { error.textContent = e.message; }
+  }
+  stayAwake();
+  await refresh();
+  setInterval(refresh,800);
 }
 boot();

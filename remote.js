@@ -21,7 +21,7 @@ export function remoteRoute(req, session) {
   if (req.headers['x-table-invite'] !== session.secret) return false;
   const prefix = '/api/'+session.id+'/';
   return req.method === 'GET' && path === prefix+'state' ||
-    req.method === 'POST' && [prefix+'join',prefix+'act'].includes(path);
+    req.method === 'POST' && [prefix+'join',prefix+'act',prefix+'claim'].includes(path);
 }
 
 async function openListener(session,handler) {
@@ -107,8 +107,8 @@ export class RemoteTables {
   finish(id) {
     const s=this.session;
     if(s?.id!==id || s.ending) return;
-    // Let polling phones receive and keep the final results before closing their link.
-    s.ending=setTimeout(()=>this.stop(id,'Remote play ended with the epilogue.'),5000);
+    // Let polling phones, including one that just woke up, receive the last ending before closing their link.
+    s.ending=setTimeout(()=>this.stop(id,'Remote play ended with the epilogue.'),30000);
     s.ending.unref();
   }
   stop(id,message='Remote play stopped.') {

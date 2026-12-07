@@ -16,6 +16,22 @@ async function cells(document,pageNumber) {
   });
 }
 const words = parts => parts.map(i=>i.text).join(' ').replace(/\s+/g,' ').trim();
+// The back of the credits card lists Kickers: a title, an introduction, then one paragraph per suggested Scene.
+function kickers(parts) {
+  const lines = [];
+  for (const part of parts.filter(p=>p.upright)) {
+    const last = lines.at(-1);
+    if (last && Math.abs(last.y-part.y)<1) last.text += ' '+part.text;
+    else lines.push({...part});
+  }
+  if (!/^kickers$/i.test(lines[0]?.text)) return [];
+  const paragraphs = [];
+  lines.slice(1).forEach((line,i,rest)=>{
+    if (!i || rest[i-1].y-line.y > 10.5) paragraphs.push([]);
+    paragraphs.at(-1).push(line.text);
+  });
+  return paragraphs.slice(1).map(p=>p.join(' ').replace(/\s+/g,' '));
+}
 export async function convertPDF(data,filename) {
   const task = getDocument({data:new Uint8Array(data),useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
   try {
@@ -48,11 +64,13 @@ export async function convertPDF(data,filename) {
     const sections = Object.fromEntries(Object.values(plural).map(s=>[s,[]]));
     const footer = words(first[1].filter(i=>i.y>12 && i.y<20));
     const title = footer.match(/^(.*?)\s+FIASCO Playset$/i)?.[1] || basename(filename,'.pdf').replace(/^Fiasco_|_PNP_.*$/gi,'').replace(/_/g,' ');
+    let opening = [];
     for(let page=1;page<=13;page+=2){
       const sheet = page===1 ? first : await cells(doc,page);
       const backs = await cells(doc,page+1);
       for(const [slot,parts] of sheet.entries()){
         const index = Math.floor(page/2)*8+slot;
+        if(!index) opening = kickers(backs[slot^1]);
         if(index<1 || index>49) continue;
         const heading = words(parts.filter(i=>i.y>125)).toLowerCase().replace(/\s/g,'');
         const text = words(parts.filter(i=>i.y>21 && i.y<=125));
@@ -63,6 +81,7 @@ export async function convertPDF(data,filename) {
       }
     }
     if (Object.values(sections).some((cards,i)=>cards.length!==[18,13,9,9][i])) throw Error('Incomplete playset.');
+    if (opening.length) sections.Kickers = opening;
     return writeSections(title,sections);
   } finally { await task.destroy(); }
 }

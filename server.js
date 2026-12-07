@@ -4,7 +4,7 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync, writeFileSync, existsSync, renameSync} from 'node:fs';
 import QRCode from 'qrcode';
 import {RemoteTables} from './remote.js';
-import {newRoom, addPlayer, act, view, check, library} from './game.js';
+import {newRoom, addPlayer, act, view, check, library, finished, reseat} from './game.js';
 
 import {importBytes} from './scripts/import.js';
 
@@ -15,7 +15,10 @@ const interfaces = Object.entries(networkInterfaces()).sort(([a],[b]) => Number(
 const ip = interfaces.flatMap(([,entries]) => entries).find(x => x.family === 'IPv4' && !x.internal)?.address;
 const local = addr => ['::1','127.0.0.1','::ffff:127.0.0.1'].includes(addr);
 const files = {'/app.js':'text/javascript','/style.css':'text/css'};
+// One-use rejoin codes stay in memory. A restart cancels any that were not used.
+const claims = new Map();
 function persist(id, room) {
+  room.touched = Date.now();
   const updated = {...rooms,[id]:room};
   writeFileSync(store+'.tmp',JSON.stringify(updated),{mode:0o600});
   renameSync(store+'.tmp',store);
@@ -67,19 +70,26 @@ async function handle(req,res,visitor) {
       const id = randomBytes(6).toString('hex');
       persist(id,newRoom()); return send(201,{id});
     }
+    if (req.method === 'GET' && url.pathname === '/api/tables') {
+      check(!visitor && hostScreen(req),'Open localhost on the host computer to see saved tables.');
+      const tables = Object.entries(rooms).filter(([,room]) => room.players.length && !finished(room))
+        .sort(([,a],[,b]) => (b.touched ?? 0)-(a.touched ?? 0)).slice(0,8)
+        .map(([id,room]) => ({id,phase:room.phase,round:room.round,playset:room.playset,players:room.players.map(p => p.name)}));
+      return send(200,{tables});
+    }
     const control=url.pathname.match(/^\/api\/([a-f0-9]{12})\/remote\/(start|stop)$/);
     if (req.method === 'POST' && control) {
       check(!visitor && hostScreen(req) && req.headers.origin === 'http://'+req.headers.host,'Use the localhost TV screen.');
       const [,id,operation]=control;
       check(Object.hasOwn(rooms,id),'Unknown table.');
       if(operation==='start') {
-        check(rooms[id].phase!=='epilogue','This game has ended.');
+        check(!finished(rooms[id]),'This game has ended.');
         await remote.start(id);
-        if (rooms[id].phase==='epilogue') await remote.stop(id);
+        if (finished(rooms[id])) await remote.stop(id);
       } else await remote.stop(id);
       return send(200,remote.status(id));
     }
-    const match = url.pathname.match(/^\/api\/([a-f0-9]{12})\/(state|join|act|qr)$/);
+    const match = url.pathname.match(/^\/api\/([a-f0-9]{12})\/(state|join|act|qr|seat|claim)$/);
     if (!match || !Object.hasOwn(rooms,match[1])) return send(404,{error:'Table not found. Scan the TV code again.'});
     const [,id,route] = match;
     const base = process.env.JOIN_ORIGIN || (local(req.socket.remoteAddress) && ip ? 'http://'+ip+':'+port : 'http://'+req.headers.host);
@@ -95,6 +105,25 @@ async function handle(req,res,visitor) {
       return send(200,{...view(room,seat),joinUrl:visitor ? visitor.invite : joinUrl,remote:isHost ? remote.status(id) : undefined});
     }
     const updated = structuredClone(room);
+    if (action && route === 'seat') {
+      check(!visitor && hostScreen(req) && req.headers.origin === 'http://'+req.headers.host,'Use the localhost TV screen.');
+      const player = room.players[action.seat];
+      check(player && room.phase !== 'lobby','Choose a seated player.');
+      for (const [code,claim] of claims) if (claim.expires < Date.now()) claims.delete(code);
+      const code = randomBytes(16).toString('hex');
+      claims.set(code,{id,token:player.token,expires:Date.now()+15*60*1000});
+      const link = joinUrl+'#seat-'+code;
+      const invite = remote.status(id).invite;
+      return send(200,{name:player.name,link,remote:invite ? invite+'-seat-'+code : '',qr:await QRCode.toString(link,{type:'svg',margin:4})});
+    }
+    if (action && route === 'claim') {
+      const claim = claims.get(action.code);
+      const who = claim?.id === id && claim.expires > Date.now() ? room.players.findIndex(p => p.token === claim.token) : -1;
+      check(who >= 0,'That rejoin link has expired. Ask the host for a new one.');
+      claims.delete(action.code);
+      const key = reseat(updated,who);
+      updated.rev++; persist(id,updated); return send(200,{token:key});
+    }
     if (action && route === 'join') {
       const key = addPlayer(updated,action.name);
       updated.rev++; persist(id,updated); return send(201,{token:key});
@@ -106,7 +135,7 @@ async function handle(req,res,visitor) {
       const naming = action.type === 'name' && room.phase === 'characters';
       check(room.rev === action.rev || sameVote || naming || action.type === 'pause','The table has changed. Check the screen and try again.');
       act(updated,seat,action); updated.rev++; persist(id,updated);
-      if (updated.phase==='epilogue') remote.finish(id);
+      if (finished(updated)) remote.finish(id);
       return send(200,{ok:true});
     }
     send(405,{error:'Method not supported.'});

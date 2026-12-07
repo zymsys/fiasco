@@ -24,7 +24,7 @@ export async function importPaths(paths) {
   for (const path of files){
     try {
       const result=await importBytes(await readFile(path),basename(path));
-      console.log(result.updated ? 'Added card-back names to '+result.path : result.added ? 'Imported '+result.path : 'Already installed: '+result.deck.name);
+      console.log(result.updated ? 'Updated '+result.path : result.added ? 'Imported '+result.path : 'Already installed: '+result.deck.name);
     } catch(e){process.exitCode=1; console.error(basename(path)+': '+e.message);}
   }
 }

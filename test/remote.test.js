@@ -32,7 +32,8 @@ test('one table, private invite, one mapping; stopping revokes both listener and
   assert.ok(allowed('GET','/join/aa'));
   assert.ok(allowed('POST','/api/aa/join',s.secret));
   assert.ok(allowed('GET','/api/aa/state',s.secret));
-  for (const [method,path] of [['GET','/tv/aa'],['GET','/api/bb/state'],['POST','/api/import'],['POST','/api/aa/remote/start'],['POST','/api/new']]) {
+  assert.ok(allowed('POST','/api/aa/claim',s.secret));
+  for (const [method,path] of [['GET','/tv/aa'],['GET','/api/bb/state'],['POST','/api/import'],['POST','/api/aa/remote/start'],['POST','/api/aa/seat'],['GET','/api/tables'],['POST','/api/new']]) {
     assert.ok(!allowed(method,path,s.secret));
   }
   assert.ok(!allowed('GET','/api/aa/state','wrong'));
@@ -91,7 +92,10 @@ test('epilogue gives clients a final poll and then closes the mapping',async t=>
   const {manager,router}=fixture(t);
   await manager.start('room');manager.finish('room');
   assert.ok(manager.status('room').invite);
-  t.mock.timers.tick(5001);
+  t.mock.timers.tick(29000);
+  await manager.queue;
+  assert.ok(manager.status('room').invite);
+  t.mock.timers.tick(1001);
   await manager.queue;
   assert.equal(router.removals,1);
 });

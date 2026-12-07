@@ -5,6 +5,8 @@ import {randomUUID} from 'node:crypto';
 export const privateDir = '.local/decks';
 const playsetHeadings = {Relationships:'Relationship', Needs:'Need', Objects:'Object', Locations:'Location'};
 const engineHeadings = ['Positive outcomes','Negative outcomes','Positive aftermath','Negative aftermath'];
+// A playset may also suggest opening Scenes.
+const optionalHeading = 'Kickers';
 
 export function parseDeck(markdown) {
   const lines = markdown.replace(/^\uFEFF/,'').split(/\r?\n/);
@@ -19,7 +21,7 @@ export function parseDeck(markdown) {
       name = line.slice(2).trim();
     } else if (line.startsWith('## ')) {
       section = line.slice(3).trim();
-      if (!Object.hasOwn(playsetHeadings,section) && !engineHeadings.includes(section)) fail('Unknown section '+section);
+      if (!Object.hasOwn(playsetHeadings,section) && !engineHeadings.includes(section) && section !== optionalHeading) fail('Unknown section '+section);
       if (sections.has(section)) fail('Repeated section '+section);
       sections.set(section,[]);
     } else if (Object.hasOwn(playsetHeadings,section) && /^\s+Name: /.test(raw)) {
@@ -33,9 +35,10 @@ export function parseDeck(markdown) {
     }
   }
   if (!name || !sections.size) throw Error('The deck needs a title and card sections.');
-  const playset = Object.hasOwn(playsetHeadings,sections.keys().next().value);
+  const playset = [...sections.keys()].some(k => Object.hasOwn(playsetHeadings,k));
   const expected = playset ? Object.keys(playsetHeadings) : engineHeadings;
-  if (expected.some(k => !sections.has(k)) || sections.size !== expected.length) throw Error('Expected sections: '+expected.join(', '));
+  const kickers = playset ? sections.get(optionalHeading) : undefined;
+  if (expected.some(k => !sections.has(k)) || sections.size !== expected.length + (kickers ? 1 : 0)) throw Error('Expected sections: '+expected.join(', '));
   if (playset) {
     const count = k => sections.get(k).length;
     if (count('Relationships')<5 || count('Needs')<2 || !count('Objects') || !count('Locations') || count('Locations')+count('Objects')<3) {
@@ -45,7 +48,7 @@ export function parseDeck(markdown) {
     for (const [heading,kind] of Object.entries(playsetHeadings)) {
       for (const card of sections.get(heading)) cards.push({id:String(cards.length+1),kind,...card});
     }
-    return {name,type:'playset',cards};
+    return {name,type:'playset',cards,...(kickers?.length ? {kickers} : {})};
   }
   const outcomes=[], aftermath=[];
   for (const heading of engineHeadings) {
@@ -91,9 +94,10 @@ export function installDeck(markdown,local = privateDir, {fromPDF = false} = {})
   const path = join(local,deck.type+'-'+stem+'.md');
   if (existing) {
     if (JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
-    // Only upgrade a byte-for-byte copy of the original, front-only PDF import.
-    const fronts = markdown.replace(/^  Name: .+\n/gm,'');
-    if (!fromPDF || deck.type !== 'playset' || fronts === markdown || !existsSync(path) || readFileSync(path,'utf8') !== fronts) {
+    // Only upgrade a byte-for-byte copy of an earlier import of the same PDF, from before card backs or Kickers were read.
+    const without = (text, names, kickers) => (names ? text.replace(/^  Name: .+\n/gm,'') : text).replace(kickers ? /\n## Kickers\n[\s\S]*$/ : '','');
+    const earlier = [without(markdown,true,true),without(markdown,false,true),without(markdown,true,false)].filter(text => text !== markdown);
+    if (!fromPDF || deck.type !== 'playset' || !existsSync(path) || !earlier.includes(readFileSync(path,'utf8'))) {
       throw Error('A different '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck or edit its local file.');
     }
   }

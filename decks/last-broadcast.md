@@ -41,3 +41,9 @@
   Name: Finch
 - The transmitter hut, ankle-deep in spring water
   Name: Nightshift
+
+## Kickers
+- Your character and someone else’s are alone in the booth when the ON AIR light comes on by itself.
+- Your character is loading the station van at dawn. Who is already asleep in the back?
+- Your character and someone else’s wait outside the manager’s office, each holding the same memo.
+- Your character answers the request line. The caller should not have this number.
