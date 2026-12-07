@@ -2,8 +2,22 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {addPlayer, act, newRoom, view, library} from '../game.js';
 
-for (const [n, rounds] of [[3,1],[4,4],[5,7]]) {
-  test(n+' seats through '+rounds+' rounds and the epilogue', () => {
+test('saved hands get their own leftover card names during character setup', () => {
+  const g = newRoom();
+  addPlayer(g,'Host');
+  addPlayer(g,'Guest');
+  g.phase = 'characters';
+  g.playset = 'Last Broadcast';
+  const [first, second] = library.sets.get(g.playset).cards;
+  g.players[0].hand = [{id:first.id,kind:first.kind,text:first.text}];
+  g.players[1].hand = [second];
+  assert.deepEqual(view(g,0).hand.map(c=>c.backName),[first.backName]);
+  assert.deepEqual(view(g,1).hand.map(c=>c.backName),[second.backName]);
+  assert.equal(view(g,-1).hand,undefined);
+});
+
+for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]]) {
+  test(n+' seats play rounds '+rounds.join(', ')+' and the epilogue', () => {
     const g = newRoom();
     for (let i=0;i<n;i++) addPlayer(g,'Seat '+i);
     act(g,0,{type:'start',playset:'Last Broadcast',engine:'Studio Engine'});
@@ -19,9 +33,10 @@ for (const [n, rounds] of [[3,1],[4,4],[5,7]]) {
     assert.equal(g.edges.filter(e=>e.detail.kind==='Need').length,n === 3 ? 1:2);
     for (let i=0;i<n;i++) act(g,i,{type:'name',name:'Character '+i});
     act(g,0,{type:'scenes'});
-    for (let r=1;r<=rounds;r++) {
+    for (const r of rounds) {
       assert.equal(g.round,r);
-      if (g.phase === 'tilt') {
+      if (r === 3) {
+        assert.equal(g.phase,'tilt');
         for (const o of view(g,-1).choices) act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id});
       }
       for(let i=0;i<n;i++){
@@ -42,7 +57,14 @@ for (const [n, rounds] of [[3,1],[4,4],[5,7]]) {
         act(g,i,{type:'cut'});
       }
       assert.equal(g.phase,'break');
-      act(g,0,{type:r===rounds?'finish':'continue'});
+      if (r === 1 && rounds[1] === 3) {
+        assert.throws(()=>act(g,1,{type:'skipToTilt'}),/first player/);
+        act(g,0,{type:'skipToTilt'});
+        assert.equal(view(g,-1).choices.flatMap(o=>o.cards).length,n);
+      } else {
+        if (r > 1) assert.throws(()=>act(g,0,{type:'skipToTilt'}));
+        act(g,0,{type:r===rounds.at(-1)?'finish':'continue'});
+      }
     }
     const gift=view(g,0).owned.find(c=>!c.shown);
     act(g,0,gift ? {type:'judge',card:gift.id,to:1}:{type:'judge'});

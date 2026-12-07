@@ -54,8 +54,16 @@ function setup() {
 }
 function characters() {
   const all = state.players.every(p=>p.character);
+  let editor = '';
+  if (!tv) {
+    const names = [...new Set(state.hand.map(card=>card.backName).filter(Boolean))];
+    const suggestions = names.length ? '<div><p>Tap names from your leftover cards to combine them in order.</p>'+
+      actions(...names.map(name=>'<button type="button" class="secondary" data-back-name="'+esc(name)+'">'+esc(name)+'</button>'))+'</div>' : '';
+    editor = form('name',nameField('Character name',state.players[state.seat].character)+suggestions+
+      '<button type="button" class="secondary" data-back-name="">Clear name</button>','Save name');
+  }
   return heading('Setup · Characters','Meet the cast.','Talk through both of your relationships, then give your character a name.')+
-    (!tv ? form('name',nameField('Character name',state.players[state.seat].character),'Save name'):'')+
+    editor+
     '<ul class="roster">'+state.players.map(p=>'<li>'+esc(p.name)+' · '+esc(p.character || 'Choosing a name')+'</li>').join('')+'</ul>'+
     (director() && all ? actions(btn('scenes','Start scenes')):'');
 }
@@ -78,12 +86,19 @@ function scene() {
 }
 function intermission() {
   const r = state.round;
-  const help = r === 2 ? 'Act One is complete. Continue to choose the Tilt, or go straight to Judgment.' :
+  const help = r === 1 ? 'Play another round of Act One, choose the Tilt to start Act Two, or wrap up with the Aftermath.' :
+    r === 2 ? 'Act One is complete. Continue to choose the Tilt, or go straight to Judgment.' :
     r === 4 ? 'Both standard acts are complete. Take your Aftermath or play an extra round.' : 'Go around the circle again or move to Judgment and the Aftermath.';
-  return heading('Between rounds','Round '+r+' complete.',help)+(director() ? actions(btn('continue',r === 2 ? 'Choose the Tilt' : 'Play round '+(r+1)),btn('finish','Go to Aftermath',{},'secondary')):'<p>The host chooses on their phone.</p>');
+  const top = heading('Between rounds','Round '+r+' complete.',help);
+  if (!director()) return top+'<p>The host chooses on their phone.</p>';
+  return top+actions(
+    btn('continue',r === 2 ? 'Choose the Tilt' : 'Play round '+(r+1)),
+    r === 1 ? btn('skipToTilt','Skip to the Tilt',{},'secondary') : '',
+    btn('finish',r === 1 ? 'Skip to Aftermath' : 'Go to Aftermath',{},'secondary')
+  );
 }
 function tilt() {
-  return heading('Between acts','The Tilt','Pick the two twists that will follow the cast into Act Two. Tied players choose together.')+
+  return heading('Between acts','The Tilt','Pick one twist from each available color for Act Two. Tied players choose together.')+
     state.choices.map(o=>'<section class="panel"><h2>'+esc(o.sign)+' · '+esc(o.seats.map(player).join(' & '))+'</h2>'+o.cards.map(c=>!tv && o.seats.includes(state.seat) ? btn('tilt',c.value+' · '+c.text,{sign:o.sign,card:c.id},'card') : '<p>'+esc(c.value+' · '+c.text)+'</p>').join('')+'</section>').join('');
 }
 function judgment() {
@@ -170,6 +185,19 @@ async function command(a) {
 }
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');
+  if (b?.hasAttribute('data-back-name')) {
+    const field = b.form.elements.name;
+    const name = b.dataset.backName;
+    const value = name ? [field.value.trim(),name].filter(Boolean).join(' ') : '';
+    if (value.length > field.maxLength) {
+      field.setCustomValidity('Shorten the name before adding another card.');
+      field.reportValidity();
+      field.setCustomValidity('');
+    } else {
+      field.value = value;
+    }
+    return;
+  }
   if (b?.dataset.card) {selected=b.dataset.card;render();}
   if (b?.dataset.command) command(JSON.parse(b.dataset.command));
 });
@@ -186,7 +214,7 @@ app.addEventListener('change',async e=>{
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
-      messages.push((result.added ? 'Imported ' : 'Already installed: ')+result.name+'.');
+      messages.push((result.updated ? 'Added card-back names to ' : result.added ? 'Imported ' : 'Already installed: ')+result.name+'.');
     } catch(err) { messages.push(file.name+': '+err.message); }
   }
   importStatus = messages.join(' ');

@@ -1,4 +1,4 @@
-import {mkdirSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync} from 'node:fs';
+import {mkdirSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, existsSync, renameSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 
@@ -22,9 +22,14 @@ export function parseDeck(markdown) {
       if (!Object.hasOwn(playsetHeadings,section) && !engineHeadings.includes(section)) fail('Unknown section '+section);
       if (sections.has(section)) fail('Repeated section '+section);
       sections.set(section,[]);
+    } else if (Object.hasOwn(playsetHeadings,section) && /^\s+Name: /.test(raw)) {
+      const card = sections.get(section).at(-1);
+      if (!card || card.backName) fail('Put one indented Name: line below its card.');
+      card.backName = line.slice(6).trim();
     } else {
       if (!section || !/^- \S/.test(line)) fail('Use one - bullet per card beneath a ## section.');
-      sections.get(section).push(line.slice(2).trim());
+      const text = line.slice(2).trim();
+      sections.get(section).push(Object.hasOwn(playsetHeadings,section) ? {text} : text);
     }
   }
   if (!name || !sections.size) throw Error('The deck needs a title and card sections.');
@@ -38,7 +43,7 @@ export function parseDeck(markdown) {
     }
     const cards = [];
     for (const [heading,kind] of Object.entries(playsetHeadings)) {
-      for (const text of sections.get(heading)) cards.push({id:String(cards.length+1),kind,text});
+      for (const card of sections.get(heading)) cards.push({id:String(cards.length+1),kind,...card});
     }
     return {name,type:'playset',cards};
   }
@@ -78,18 +83,26 @@ export function loadLibrary(local = privateDir) {
 }
 
 // Link the completed temporary file into place without replacing an existing deck.
-export function installDeck(markdown,local = privateDir) {
+export function installDeck(markdown,local = privateDir, {fromPDF = false} = {}) {
   const deck = parseDeck(markdown);
   const collection = loadLibrary(local)[deck.type === 'engine' ? 'engines':'sets'];
   const existing = collection.get(deck.name);
-  if (existing) {
-    if (JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
-    throw Error('A different '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck or edit its local file.');
-  }
   const stem = deck.name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'deck';
   const path = join(local,deck.type+'-'+stem+'.md');
+  if (existing) {
+    if (JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
+    // Only upgrade a byte-for-byte copy of the original, front-only PDF import.
+    const fronts = markdown.replace(/^  Name: .+\n/gm,'');
+    if (!fromPDF || deck.type !== 'playset' || fronts === markdown || !existsSync(path) || readFileSync(path,'utf8') !== fronts) {
+      throw Error('A different '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck or edit its local file.');
+    }
+  }
   const temp = join(local,randomUUID()+'.tmp');
   writeFileSync(temp,markdown,{mode:0o600,flag:'wx'});
+  if (existing) {
+    try { renameSync(temp,path); } finally { if (existsSync(temp)) unlinkSync(temp); }
+    return {deck,added:false,updated:true,path};
+  }
   try { linkSync(temp,path); } finally { unlinkSync(temp); }
   return {deck,added:true,path};
 }

@@ -1,76 +1,83 @@
 # Fiasco Screening Room
 
-An unofficial, self-hosted companion for the card edition of Fiasco by Jason Morningstar and Bully Pulpit Games. The host computer runs the game, a TV shows the public table, and three to five players use their own browsers. Each phone receives its own hand.
+Play the card edition of Fiasco with **3–5 people**, on the couch or over Discord. One computer runs a shared screen showing the cast, relationships, and whose turn it is. Each player opens a private hand on their phone or in a browser tab. During a scene, you can put the phones down and act it out.
 
-## Get started
+This is an unofficial companion to Fiasco by Jason Morningstar and Bully Pulpit Games. Two original decks come with the app, so you can try a complete game before importing anything.
 
-Install Node.js 22.13 or newer. From a clone of this repository run:
+## Host your first game
 
-```sh
-npm ci
-npm start
+Only the host installs the app. Players just open an invite.
+
+1. Install **Node.js 22.13 or newer** on the host computer. Clone this repository or use GitHub’s **Code → Download ZIP** and unzip it.
+2. Open a terminal in the project folder. Run `npm ci` to install dependencies, then `npm start` to start the game. Keep that terminal open while you play. On later game nights, just run `npm start`.
+3. On that computer, open the [host lobby](http://localhost:4263). Keep this window as the shared screen. Each visit to the root address creates a new table, so bookmark the resulting table URL if you want to return to it.
+4. Invite the group using the couch or Discord instructions below. **The first player to join gets the controls for dealing and starting scenes.** If that’s you, join first from your phone or open the player link in a separate browser tab.
+5. Once everyone is seated, choose **Last Broadcast** as the playset and **Studio Engine** as the Engine, then tap **Deal cards** on your player screen. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings.
+
+### On the couch
+
+Connect the host computer to the TV, move the lobby window onto it, and choose **Full screen**. Everyone joins the host’s Wi-Fi and scans the TV’s QR code. Join in the order you want to sit around the imaginary table. The last player and the first player are neighbors too.
+
+### Over Discord
+
+1. Join your Discord call. In the host lobby, expand **Play remotely** and click **Start remote play**.
+2. When **Copy invite** appears, paste the link into your group’s private chat. Friends open it on a phone or computer and enter their names. For a mixed group, people on the couch can still use the TV’s QR code.
+3. Keep the host lobby open. Everyone can follow the turn on their player screen. If you want the group to see the TV view in Discord, share that window so your hand stays private.
+
+Direct remote play uses UPnP to request a temporary port on your router. The invite reveals your public IP address and uses **unencrypted HTTP**. Anyone with the invite can reach that table. Use a private network or an HTTPS tunnel if you need encrypted transport.
+
+Click **Stop remote play** to close access early. At the epilogue, the app allows five seconds for players to receive their endings, then closes the remote listener and asks the router to remove the mapping. Players who received their results can keep reading them. If remote setup fails, see [Connection help](#connection-help).
+
+## What happens after the deal?
+
+- **Build the cast.** On your turn, select a Relationship from your hand and an open pair of neighbors, or pass. Once the circle is complete, attach a Need, Object, or Location to each pair. When naming your character, type a name or tap names from your leftover cards in the order you want. Edit the result or tap **Clear name** to start over, then tap **Save name**. Once everyone has a name, the host taps **Start scenes**.
+- **Play a scene.** If you **Establish**, you set the scene and the other players decide its outcome. The app collects their votes. If they tie, they can discuss and change a vote. If you **Resolve**, the others set the scene and you choose the outcome. Once an outcome is drawn, play out the ending and tap **End scene**.
+- **Choose the length.** One round gives every player one scene. For a standard game, play four rounds, choose the Tilt between rounds two and three, and go to the Aftermath after round four. To shorten Act One, choose **Skip to the Tilt** after round one. Act Two then starts at round three. The host can go to the Aftermath after any complete round or keep playing extra rounds after round four. Extra rounds replenish the outcome piles when both run out.
+- **Tell the endings.** During Judgment, each player may give a facedown outcome to someone else. The app calculates the Aftermath and shows the order for the epilogues. Take turns telling the group what becomes of your character.
+
+Anyone can tap **Let’s Not** to pause and revise a scene.
+
+<details>
+<summary>How does the app handle ties and exhausted cards?</summary>
+
+At the Tilt, players tied for the strongest total of a color choose together. If nobody has a net total of that color, everyone can choose from its drawn cards. If none were drawn, the app skips that color. At the Aftermath, if all eligible endings for a color have been taken, the app reuses zero.
+
+</details>
+
+## Bring your own decks
+
+In the host lobby, expand **Import decks** and select one or more deck files. The imported titles appear in the host player’s deck pickers before the deal.
+
+**Purchased PDFs.** The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia, and the Fiasco Engine. Select the card PDFs themselves. The rulebook, board, reference sheets, and tuckboxes use different layouts. Each deck is converted locally to an editable Markdown file in `.local/decks/`.
+
+**Original playsets.** Copy [Last Broadcast](decks/last-broadcast.md), give it a new `#` title, and write one bullet per card under the four headings in the example. Include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Here’s one card:
+
+```md
+## Relationships
+- Two rival magicians who hired the same assistant
+  Name: Frankie
 ```
 
-The original **Last Broadcast** playset and **Studio Engine** are ready to deal. The Engine supplies the Outcome, Tilt and Aftermath cards and can be paired with any playset.
+The indented `Name:` line is optional. PDF imports read it from the card back. If you imported a playset with an older version, import the same PDF again to add its names.
 
-## Import a purchased deck
+Import the finished `.md` file from the lobby or send it to another host. For a custom Engine, copy [Studio Engine](decks/studio-engine.md). Each positive and negative outcome section needs at least ten cards using `- value | prompt`, with values from 1 to 5. Each aftermath section uses `- minimum | ending`, with distinct thresholds including zero.
 
-Open the TV lobby at **http://localhost:4263** on the host computer. Expand **Import decks** and choose one or more PDFs. The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia and the Fiasco Engine. Choose the card PDFs, leaving the rulebook, tuckboxes, reference cards and board aside. Import individual decks in any order. A player with host controls can choose the imported playset and Engine before dealing.
-
-Conversion runs on the host computer. Each deck becomes an editable Markdown file under `.local/decks/`. Reimporting an identical deck keeps the existing copy. If the contents differ under the same title, the importer reports a conflict and preserves the edited copy. Restart the server to pick up manual file edits or command-line imports.
-
-The command-line importer accepts files or a bundle directory:
+You can also import from a terminal:
 
 ```sh
 npm run import -- "/path/to/Fiasco"
 npm run import -- "/path/to/my-playset.md"
 ```
 
-## Write a playset
+Restart the server after a command-line import or a manual file edit. Importing an identical deck twice keeps the existing copy. If the same title has different contents, edit the local file or choose a new title for the variant.
 
-Copy [Last Broadcast](decks/last-broadcast.md), change the `#` title, and write one card per bullet. Use the four section headings shown in that file. A Relationship can be as simple as this:
+## Connection help
 
-```md
-## Relationships
-- Two rival magicians who hired the same assistant
-```
+- **A phone can’t open the QR link.** Check that it’s on the same Wi-Fi as the host. If the host has several network interfaces, set `JOIN_ORIGIN` to the host address the phone can reach. For example, on macOS or Linux use `JOIN_ORIGIN=http://192.168.1.20:4263 npm start`, substituting the host’s LAN address.
+- **A Discord friend can’t connect.** Direct invites require a public IPv4 address and a router with UPnP enabled that accepts temporary leases. Carrier-grade NAT or a firewall can block the connection. Test the invite from your phone with Wi-Fi off. If direct play is unavailable, a shared private network is another option. Set `JOIN_ORIGIN` to an address your group can already reach and share the lobby’s player link.
+- **The remote invite stopped working.** Remote play stops on normal server shutdown, lease renewal failure, or about two minutes after the host screen stops checking in. After a crash, a router honoring the lease expires the mapping within two minutes of the last renewal. Restarting the server leaves remote play off. Reopen the saved table on the host and start remote play again to get a fresh invite.
+- **Someone refreshed their browser.** Reopen the same table link in the same browser. The host saves game state in `.local/rooms.json`. A player’s seat also depends on their browser storage and the address they joined from.
 
-For a table of up to five players, include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Larger decks give players more choices. Import your Markdown file through **Import decks**. To share a playset you wrote, share that single file with another host.
+## Sharing the repository
 
-To invent an Engine, copy [Studio Engine](decks/studio-engine.md). In each outcome section use `- value | prompt` and include at least ten cards valued 1–5 per sign. In each aftermath section use `- minimum | ending`, starting at zero with a distinct minimum for each ending. Choose your new Engine in the lobby.
-
-## What belongs on GitHub
-
-The public source includes the app, converter and two original sample decks in `decks/`. Imports, the old JSON library, game saves and seat credentials stay under the ignored `.local/` folder. PDFs are ignored too. Put only material you intend to share in `decks/`. Before publishing, use `git status --short --untracked-files=all` to inspect the files.
-
-## Play on the couch
-
-Run `npm start` in this directory and open **http://localhost:4263** on the host computer. Move that browser window onto the TV and choose **Full screen**. Each player scans the code on the same Wi-Fi. Join in your preferred seating order. The first person to join gets the host controls on their phone and can deal once everyone has joined.
-
-Reloading the TV’s table URL resumes that game. A player can refresh or reopen the join link in the same browser to reclaim their seat. The host saves each change in `.local/rooms.json`. Keep that file private. Opening the root URL creates a fresh table.
-
-## How play works
-
-- Place one Relationship between each neighboring pair, including the last and first seats. On your turn, pick a card and then a pair, or pass. Attach one detail to each Relationship. The app offers placements that keep the required mix of Needs, Objects and Locations possible.
-- Name characters, then begin scenes. The spotlight player chooses Establish or Resolve. Establish collects the other players’ votes. All must vote, and on a tie they can change their votes after discussing. Resolve lets the spotlight player choose directly. Draw the outcome, act out the rest of the scene, then tap **End scene**.
-- A round means one scene per player. The host can finish after any full round. For standard play, continue after rounds one, two and three, choose the Tilt between rounds two and three, and finish after round four. Extra rounds use fresh shuffled outcome piles when the current supply runs out. Altering the number of rounds changes the distribution of Aftermath scores.
-- At the Tilt, players tied for the strongest total of a color agree on the choice. If nobody has a net score of that color, everyone may choose together from the available cards of that color. If none were drawn, that color is skipped.
-- During Judgment, each player can pass a facedown outcome to another player or keep their cards. Read the resulting endings in the displayed order. If all lower Aftermath results for a color are exhausted, the app reuses zero.
-- Anyone can tap **Let’s Not** to pause play. Resume together when ready.
-
-## Play over Discord
-
-1. Open the TV lobby on the host computer at **http://localhost:4263**. Join the table yourself first if you want the host controls.
-2. Expand **Play remotely** and click **Start remote play**. The app asks your router for a temporary TCP mapping and checks its lease. **Copy invite** gives you a link to paste into your group's Discord chat.
-3. Keep the TV page open. Friends open the invite in their browsers and use Discord for voice or video. You can share the TV window in Discord. The TV's QR code still works for people on your Wi-Fi.
-4. Click **Stop remote play** to close access early. At the epilogue, phones get five seconds to receive the endings, then the server closes the remote listener and requests deletion of the router mapping. Connected phones can keep reading their results.
-
-Direct invites contain your home public IP and a random table key. Share them privately. Direct mode uses HTTP, so the invite and game traffic are unencrypted in transit. The remote listener accepts player requests for that table only. Use an HTTPS tunnel or a private network if you want encrypted transport.
-
-The router needs UPnP enabled, a public IPv4 address, and support for finite leases. An ISP using carrier-grade NAT, an upstream firewall, or a host firewall can prevent direct play. A confirmed router mapping does not establish that an outside player can reach it. Try the invite from a phone on cellular data to check. If the connection fails, stop remote play and use the network setup below.
-
-The server requests a two-minute lease and renews it while the local TV page is connected. It closes access when the TV stops checking in for about two minutes, on normal server shutdown, or if renewal fails. After a crash or power loss, a router honoring the lease expires it within two minutes of the last renewal. Restarting the server leaves remote play off.
-
-## Network setup
-
-If the host has multiple networks and the QR code selects the wrong address, set `JOIN_ORIGIN` to the reachable origin, for example `JOIN_ORIGIN=http://192.168.1.20:4263 npm start`. The default setup serves the local network. For a remote group, the join origin must already be reachable by the players, for example over a shared private network.
+The sample decks in `decks/` are original. Git ignores purchased PDFs and the entire `.local/` folder, which holds imported cards, saved games, and private seat credentials. Keep purchased decks there. Before publishing changes, check the file list with `git status --short --untracked-files=all`.

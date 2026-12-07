@@ -11,7 +11,7 @@ async function cells(document,pageNumber) {
   return Array.from({length:8},(_,slot)=>{
     const left = 54+252*(slot%2), bottom = 576-180*Math.floor(slot/2);
     return items.filter(i=>i.str?.trim() && i.transform[4]>=left && i.transform[4]<left+252 && i.transform[5]>=bottom && i.transform[5]<bottom+180)
-      .map(i=>({text:i.str.trim(),x:i.transform[4]-left,y:i.transform[5]-bottom}))
+      .map(i=>({text:i.str.trim(),x:i.transform[4]-left,y:i.transform[5]-bottom,upright:i.transform[0]>0}))
       .sort((a,b)=>Math.abs(a.y-b.y)<1 ? a.x-b.x : b.y-a.y);
   });
 }
@@ -50,13 +50,16 @@ export async function convertPDF(data,filename) {
     const title = footer.match(/^(.*?)\s+FIASCO Playset$/i)?.[1] || basename(filename,'.pdf').replace(/^Fiasco_|_PNP_.*$/gi,'').replace(/_/g,' ');
     for(let page=1;page<=13;page+=2){
       const sheet = page===1 ? first : await cells(doc,page);
+      const backs = await cells(doc,page+1);
       for(const [slot,parts] of sheet.entries()){
         const index = Math.floor(page/2)*8+slot;
         if(index<1 || index>49) continue;
         const heading = words(parts.filter(i=>i.y>125)).toLowerCase().replace(/\s/g,'');
         const text = words(parts.filter(i=>i.y>21 && i.y<=125));
         if (!Object.hasOwn(plural,heading) || !text) throw Error('Unsupported card layout on page '+page+', card '+(slot+1)+'.');
-        sections[plural[heading]].push(text);
+        // Duplex sheets swap columns. Each back repeats its name upside down.
+        const name = words(backs[slot^1].filter(i=>i.upright)).replace(/([“‘"])\s+/g,'$1');
+        sections[plural[heading]].push(name ? text+'\n  Name: '+name : text);
       }
     }
     if (Object.values(sections).some((cards,i)=>cards.length!==[18,13,9,9][i])) throw Error('Incomplete playset.');

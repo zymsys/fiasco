@@ -52,7 +52,7 @@ async function handle(req,res,visitor) {
       const result = await importBytes(Buffer.concat(chunks),url.searchParams.get('name') || '');
       const collection = result.deck.type === 'engine' ? library.engines : library.sets;
       collection.set(result.deck.name,result.deck);
-      return send(200,{name:result.deck.name,added:result.added});
+      return send(200,{name:result.deck.name,added:result.added,updated:result.updated});
     }
     if (req.method === 'POST') {
       check(!req.headers.origin || new URL(req.headers.origin).host === req.headers.host,'Invalid origin.');

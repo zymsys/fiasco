@@ -152,6 +152,10 @@ export function act(g, seat, a) {
       g.mode = ''; g.drawn = ''; g.votes = {}; next(g);
       if (g.turn === 0) g.phase = 'break';
       break;
+    case 'skipToTilt':
+      phase('break'); captain();
+      check(g.round === 1, 'Round 2 can only be skipped after round 1.');
+      g.round = 3; g.phase = 'tilt'; break;
     case 'continue':
       phase('break'); captain();
       g.round++;
@@ -188,7 +192,13 @@ export function view(g, seat) {
   const ballots = Object.values(g.votes);
   return {phase,turn,round,mode,drawn,tilt,edges,paused,rev,playset,endings,seat,playsets:[...library.sets.keys()],engines:[...library.engines.keys()],defaultEngine:defaultEngine(),
     players:g.players.map(({name,character}) => ({name,character})),
-    hand:p?.hand.map(c => ({...c, pairs:edges.flatMap((_,i) => canPlace(g,c.kind,i) ? [i]:[])})),
+    hand:p?.hand.map(c => {
+      // A saved hand may predate the playset's card-back import.
+      const backName = c.backName || (phase === 'characters' && library.sets.get(playset)?.cards.find(
+        card => card.id === c.id && card.kind === c.kind && card.text === c.text
+      )?.backName);
+      return {...c,...(backName ? {backName} : {}),pairs:edges.flatMap((_,i) => canPlace(g,c.kind,i) ? [i]:[])};
+    }),
     owned:p?.outcomes.map(c => ({id:c.id, sign:c.sign, shown:tilt.some(t => t.id === c.id)})),
     available:signs.filter(s => g.piles?.[s].length),
     voted:ballots.length, myVote:g.votes[seat], tied:!drawn && ballots.length > 0 && ballots.length === g.players.length - 1,
