@@ -21,7 +21,18 @@ window.addEventListener('hashchange',() => {
 const config = await fetch('config.json',{cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
 const base = new URL('./',location.href).href;
 const joinBase = config.joinBase || base;
-if ('serviceWorker' in navigator && !config.lan) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !config.lan) {
+  // A page already running from the cache keeps the old build until it reloads. When a new build takes over, offer the reload
+  // rather than forcing it: the table is saved, but nobody wants the screen to jump in the middle of a scene.
+  const cached = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',() => { if (cached) document.querySelector('#update').hidden = false; });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // A shared screen can stay open all evening, so check for a new build now and then, not only when the page opens.
+    setInterval(() => reg.update().catch(() => {}),30*60*1000);
+    document.addEventListener('visibilitychange',() => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+document.querySelector('#update').addEventListener('click',() => location.reload());
 const app = document.querySelector('#app');
 const error = document.querySelector('#error');
 const notice = document.querySelector('#notice');
