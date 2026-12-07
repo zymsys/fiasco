@@ -105,18 +105,29 @@ function lobby() {
 }
 const inPlay = () => ['scene','break','tilt','judgment','epilogue'].includes(state.phase);
 const stacks = p => inPlay() ? '<span class="stacks"><span class="chip positive">'+p.positive+' positive</span><span class="chip negative">'+p.negative+' negative</span></span>':'';
-const bond = (i,label,spot) => {
+const bond = (i,label,spot,style='') => {
   const e = state.edges[i];
-  return '<li class="bond'+(spot ? ' spot':'')+'">'+label+'<div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>':'')+'</li>';
+  return '<li class="bond'+(spot ? ' spot':'')+'"'+style+'>'+label+'<div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>':'')+'</li>';
 };
-// The circle, top to bottom: each player, then the relationship they share with the next one down. The last one wraps around to the first.
+// The circle, in reading order: each player, then the relationship they share with the next one. The last one wraps around to the first.
+// A wide shared screen lays the same list out as a real circle: players around the edge, each relationship on the line between its two players.
+// Points on an oval, as percentages of the board. The board is usually a little taller than it is wide.
+const point = (k,n,scale=1) => { const a = 2*Math.PI*k/n - Math.PI/2; return [50+40*scale*Math.cos(a),50+42*scale*Math.sin(a)]; };
+const place = ([x,y]) => ' style="--x:'+x.toFixed(1)+'%;--y:'+y.toFixed(1)+'%"';
 function ring() {
   const n = state.players.length, t = state.turn;
   const spot = ['scene','judgment'].includes(state.phase) ? t : -1;
   const lit = state.phase === 'scene' ? [t,(t+n-1)%n] : [];
-  return '<ol class="ring">'+state.players.map((p,i)=>'<li class="seat'+(i === spot ? ' spot':'')+'"><strong>'+esc(player(i))+'</strong>'+(p.character ? ' <span>'+esc(p.name)+'</span>':'')+
+  const seats = state.players.map((_,i)=>point(i,n));
+  // Relationships sit on an inner oval, between their two players, so they clear the seats.
+  const bonds = state.players.map((_,i)=>point(i+.5,n,n > 4 ? .6 : .64));
+  const lines = tv ? '<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+seats.map(([x,y],i)=>{
+    const [x2,y2] = seats[(i+1)%n];
+    return '<line'+(lit.includes(i) ? ' class="spot"':'')+' x1="'+x.toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'"/>';
+  }).join('')+'</svg>' : '';
+  return lines+'<ol class="ring" data-n="'+n+'">'+state.players.map((p,i)=>'<li class="seat'+(i === spot ? ' spot':'')+'"'+place(seats[i])+'><strong>'+esc(player(i))+'</strong>'+(p.character ? ' <span>'+esc(p.name)+'</span>':'')+
     (i === spot ? ' <em class="tag">In the spotlight</em>':'')+stacks(p)+'</li>'+
-    bond(i,i === n-1 ? '<strong>'+esc(pair(i))+', back around</strong>' : '<span class="sr">'+esc(pair(i))+': </span>',lit.includes(i))).join('')+'</ol>';
+    bond(i,i === n-1 ? '<strong class="back">'+esc(pair(i))+', back around</strong>' : '<span class="sr">'+esc(pair(i))+': </span>',lit.includes(i),place(bonds[i]))).join('')+'</ol>';
 }
 // The shared screen always shows the table. Nobody is at that computer to open it during a scene.
 function board() {
