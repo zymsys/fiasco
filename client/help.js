@@ -1,0 +1,124 @@
+import builtInDecks from 'built-in-decks';
+
+// The help page, at #help. Sections are reachable as #help/<id>, for example #help/decks.
+const code = text => '<pre><code>'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</code></pre>';
+const titleOf = markdown => markdown.match(/^# (.+)$/m)[1];
+
+export function helpPage() {
+  const templates = builtInDecks.map((markdown,i) =>
+    '<a class="download" download="'+titleOf(markdown).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.md" data-template="'+i+'" href="#">Download '+titleOf(markdown)+'</a>').join('');
+  return `
+<p class="stage">Help</p><h1 tabindex="-1">How to play Bad Plan</h1>
+<p class="lead">Bad Plan runs a game of <cite>Fiasco</cite> for 3–5 people: one shared screen for the table, and a private hand on each player’s phone.</p>
+<nav class="panel" aria-label="Help sections"><ul class="twists">
+<li><a href="#help/start">Start a game</a></li><li><a href="#help/discord">Play over Discord</a></li><li><a href="#help/play">During the game</a></li>
+<li><a href="#help/decks">Import and write decks</a></li><li><a href="#help/playset">Playset format</a></li><li><a href="#help/engine">Engine format</a></li>
+<li><a href="#help/privacy">Where your game lives</a></li><li><a href="#help/trouble">Troubleshooting</a></li></ul></nav>
+
+<section class="panel" id="start"><h2>Start a game</h2>
+<ol>
+<li>On the computer connected to your TV, open this site and choose <strong>Start a new table</strong>. Choose <strong>Full screen</strong> and keep this window open: it runs the game.</li>
+<li>Everyone scans the code on the TV with their phone and enters a name. <strong>The first player to join is the host player</strong>: their phone gets the controls for seating, dealing, and starting scenes. The TV never holds a hand, so the host joins from a phone too.</li>
+<li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Before dealing, the host player can move people earlier or later in the circle.</li>
+<li>The host player chooses a playset and an Engine and taps <strong>Deal cards</strong>. For a first game, use <strong>Last Broadcast</strong> and <strong>Studio Engine</strong>, which come with the app.</li>
+</ol>
+<p>Unfinished tables are listed when you open the site again on the same computer and browser.</p></section>
+
+<section class="panel" id="discord"><h2>Play over Discord</h2>
+<p>In the TV lobby, choose <strong>Copy invite link</strong> and paste it into your group’s private chat. Anyone with the link can join the table, so don’t post it publicly. Remote players open it on a phone or computer; people on the couch can still scan the code.</p>
+<p>Share the TV window in your call if you want everyone to see the table. It never shows anyone’s hand.</p></section>
+
+<section class="panel" id="play"><h2>During the game</h2>
+<ul>
+<li><strong>Setup.</strong> On your turn, place a relationship from your hand between two neighbors, or pass. Then attach a Need, Object, or Location to each pair. Name your character by typing, or tap names from your leftover cards.</li>
+<li><strong>Scenes.</strong> Choose <strong>Establish</strong> to set the scene while the others decide how it ends, or <strong>Resolve</strong> to let them set it while you choose. When everyone agrees, an outcome is drawn. Play it out, then tap <strong>Cut!</strong></li>
+<li><strong>Length.</strong> A standard game is four rounds, with the Tilt after round two. The host player can skip ahead to the Tilt after round one, or go to the Aftermath after any round.</li>
+<li><strong>Aftermath.</strong> Each player may give away one facedown outcome, then everyone reveals their ending in turn. The credits offer a story recap to paste into your group chat.</li>
+<li><strong>Let’s Not.</strong> Anyone can pause play to revise a scene, and the app doesn’t say who called it. The host player can undo the last few steps from <strong>Host tools</strong>.</li>
+<li><strong>Lost a phone?</strong> On the TV, open <strong>Help a player rejoin</strong> and choose the player. The code or copied link works once, for 15 minutes, and signs the old device out.</li>
+</ul></section>
+
+<section class="panel" id="decks"><h2>Import and write decks</h2>
+<p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the TV lobby and choose the files. They appear in the host player’s deck pickers before the deal.</p>
+<p><strong>Purchased decks.</strong> Import the print-and-play card PDFs from the 2019 boxed edition of <cite>Fiasco</cite>, one file per deck. The rulebook, board, reference cards, and tuckboxes aren’t decks.</p>
+<p><strong>Your own decks</strong> are plain text files in Markdown, ending in <code>.md</code>. Write them in any text editor, such as TextEdit in plain-text mode or Notepad. The easiest start is a copy of a built-in deck:</p>
+<div class="actions">${templates}</div>
+<p>Change the title on the first line, replace the cards, and import the file. Importing a deck with the same title again replaces the earlier version, so keep your file to make changes later. The two built-in titles are reserved.</p></section>
+
+<section class="panel" id="playset"><h2>Playset format</h2>
+<p>A playset starts with its title after <code>#</code>, then four sections. Each card is one line starting with <code>- </code>. Blank lines don’t matter, and the sections can be in any order. This example is shortened: a real playset needs the minimum below.</p>
+${code(`# Last Broadcast
+
+## Relationships
+- Former co-hosts who still interrupt each other at dinner
+  Name: Frankie
+- Siblings who each inherited half the station
+
+## Needs
+- To get even with the station owner
+
+## Objects
+- The only master tape of the final broadcast
+
+## Locations
+- The roof, beside the transmitter
+
+## Kickers
+- Two characters are locked in the studio during a live call-in show. Who has the key?`)}
+<ul>
+<li><strong>The four card sections</strong> are spelled exactly <code>## Relationships</code>, <code>## Needs</code>, <code>## Objects</code>, and <code>## Locations</code>.</li>
+<li><strong>Minimum size:</strong> 5 Relationships, 2 Needs, 1 Object, 1 Location, and at least 3 Objects and Locations together. That is enough for 5 players, but more cards make better choices: the official playsets have 18, 13, 9, and 9. The whole playset is shuffled and dealt evenly to the players.</li>
+<li><strong>Names (optional):</strong> an indented <code>Name:</code> line under a card gives players a suggestion when they name their characters. Players see the names on their own leftover cards.</li>
+<li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them while the first scene is being set.</li>
+</ul></section>
+
+<section class="panel" id="engine"><h2>Engine format</h2>
+<p>An Engine has four sections. Each card is a number, a <code>|</code>, and the card’s text. This example is shortened too.</p>
+${code(`# Studio Engine
+
+## Positive outcomes
+- 1 | Someone puts your name on the guest list twice.
+- 5 | The invitation includes both of your dates.
+
+## Negative outcomes
+- 3 | The receipt has your signature on it.
+
+## Positive aftermath
+- 0 | Everyone remembers your name for exactly the wrong reason.
+- 12 | You get what you asked for. Who gets a spare key?
+
+## Negative aftermath
+- 0 | Your side of the story becomes a punch line.
+- 12 | Your departure makes you a local legend.`)}
+<ul>
+<li><strong>Outcomes:</strong> at least 10 cards in each outcome section, each worth 1 to 5. Each scene draws one, and the values add up to a player’s total.</li>
+<li><strong>Aftermath:</strong> the number is the smallest total that earns the ending. Each section needs a <code>0</code> card, and no two cards in a section may share a number. A player with a positive total gets the best positive ending their total reaches, and likewise for negative. In either color, a bigger number is a better ending.</li>
+</ul></section>
+
+<section class="panel" id="privacy"><h2>Where your game lives</h2>
+<p>The TV screen runs the game and saves your tables and imported decks in that browser. Nothing is uploaded: phones only receive the cards dealt to them. Phones connect to the TV through a relay that forwards sealed messages. The key that opens them travels only in the invite link, after the <code>#</code>, and browsers never send that part of a link to a server.</p>
+<p>Clearing this site’s browser data removes your saved tables and imported decks. Keep your deck files so you can import them again.</p></section>
+
+<section class="panel" id="trouble"><h2>Troubleshooting</h2>
+<ul>
+<li><strong>A phone says it’s waiting for the host screen.</strong> The TV window is closed, asleep, or offline. Reopen the table on the TV and phones reconnect by themselves.</li>
+<li><strong>The TV says phones can’t reach the table.</strong> The TV has lost its internet connection. It keeps trying.</li>
+<li><strong>The TV says the table opened in another window.</strong> Only one screen can run a table. Use the newest window.</li>
+<li><strong>An import fails with a line number.</strong> Check that line against the formats above. Every card needs a <code>- </code> at the start, and <code>Name:</code> lines must be indented under their card.</li>
+<li><strong>Someone refreshed their browser.</strong> Reopen the same link in the same browser to keep the seat. Otherwise, use a rejoin link from the TV.</li>
+</ul></section>
+<p><a href="#">Back to the screening room</a></p>`;
+}
+
+// Template links download the built-in decks as files.
+export function wireHelp(root) {
+  root.addEventListener('click',e => {
+    const link = e.target.closest('[data-template]');
+    if (!link) return;
+    e.preventDefault();
+    const url = URL.createObjectURL(new Blob([builtInDecks[link.dataset.template]],{type:'text/markdown'}));
+    const a = Object.assign(document.createElement('a'),{href:url,download:link.getAttribute('download')});
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  });
+}

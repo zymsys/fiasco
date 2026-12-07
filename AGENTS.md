@@ -2,25 +2,28 @@
 
 ## Project structure
 
-- `game.js` owns the table state and game rules. Validate player actions in `act()` and expose seat-specific information through `view()`. Keep a player’s hand private when changing the shared TV view.
-- `server.js` serves the HTTP API and saves rooms. `remote.js` manages temporary UPnP invites. The TV and phone interfaces share the HTML, CSS, and browser JavaScript in `public/`.
-- `library.js` parses and installs Markdown decks. `scripts/` contains the CLI and PDF converter. Keep original, distributable decks in `decks/`. Purchased PDFs, imported decks, and saved rooms belong outside version control.
+- The TV screen's browser is the game server. `game.js` owns the table state and game rules. Validate player actions in `act()` and expose seat-specific information through `view()`. Keep a player’s hand private when changing the shared TV view.
+- `table.js` keeps the host's tables and answers phone requests (join, act, claim a rejoin code). `library.js` parses Markdown decks and holds the built-in and imported decks. These modules run in the browser and in Node tests, so use Web APIs such as `crypto`, not `node:` modules.
+- `relay.js` forwards sealed messages between one host screen and its phones and stores nothing. `worker.js` runs it in a Cloudflare Durable Object for the hosted site; `server.js` runs it for offline play on a local network and serves the built app.
+- `public/` holds the page, styles, manifest, and service worker. `public/app.js` renders the TV and phone screens. `client/` holds the browser side of hosting (`host.js`), joining (`guest.js`), the sealed relay connection (`channel.js`), the PDF converter, and the in-app help page (`help.js`, at `#help`). When you change deck rules in `parseDeck()` or player-facing steps, update the help page and the README to match.
+- `scripts/build.js` bundles everything into `dist/` and builds the decks in `decks/` into the app. Keep only original, distributable decks there. Purchased PDFs and imported decks stay in the host's browser and out of version control.
 
 ## Development commands
 
 Use Node.js 22.13 or newer. Run these commands from the repository root.
 
 - `npm ci` installs the dependencies pinned in `package-lock.json`.
-- `npm start` runs the app directly from source. Open `http://localhost:4263` for the TV lobby and its player invite. Use separate browser profiles to test multiple seats.
-- `npm run import -- "/path/to/playset.pdf"` imports a deck locally. Restart the server after a CLI import to reload the library.
+- `npm start` builds the app and serves it for offline play. Open `http://localhost:4263` for the TV screen. Phones use the printed LAN address. Use separate browser profiles to test multiple seats on one computer.
+- `npm run build`, then `HOSTED=1 node server.js`, previews the hosted behavior: sealed messages and the offline cache. `npx wrangler@4 dev` runs the Cloudflare Worker locally.
+- `npm run deploy` builds and deploys to Cloudflare. It needs `npx wrangler@4 login` first.
 
 ## Coding style
 
-Use ES modules for server code, two-space indentation, single-quoted strings, and semicolons. Use camelCase for functions and variables and PascalCase for classes such as `RemoteTables`. Match nearby formatting when editing existing files. The repository has no configured formatter or lint command.
+Use ES modules, two-space indentation, single-quoted strings, and semicolons. Use camelCase for functions and variables and PascalCase for classes such as `Tables` and `RelayLink`. Match nearby formatting when editing existing files. The repository has no configured formatter or lint command.
 
 ## Testing
 
-Run `npm test` for the full Node.js test suite, or `node --test test/game.test.js` for game rules alone. Place tests in `test/<module>.test.js`, use `node:assert/strict`, and name cases for observable behavior. Exercise rule changes through player actions and check the resulting views. For remote-play tests, use the existing fake router and clock. There is no configured coverage threshold.
+Run `npm test` for the full Node.js test suite, or `node --test test/game.test.js` for game rules alone. Place tests in `test/<module>.test.js`, use `node:assert/strict`, and name cases for observable behavior. Import `test/decks.js` to load the built-in decks. Exercise rule changes through player actions and check the resulting views. Relay tests use in-memory sockets; `test/server.test.js` runs the local server over real WebSockets. There is no configured coverage threshold.
 
 ## Commits and pull requests
 

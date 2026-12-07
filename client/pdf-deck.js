@@ -1,6 +1,5 @@
-import {basename} from 'node:path';
-import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
-
+// Converts a purchased print-and-play card PDF into a Markdown deck, in the host's browser.
+// The caller passes in pdfjs, which is loaded only when someone imports a PDF.
 const plural = {relationship:'Relationships',need:'Needs',object:'Objects',location:'Locations'};
 function writeSections(title, sections) {
   return '# '+title+'\n'+Object.entries(sections).map(([key,cards])=>'\n## '+key+'\n'+cards.map(c=>'- '+c+'\n').join('')).join('');
@@ -32,8 +31,8 @@ function kickers(parts) {
   });
   return paragraphs.slice(1).map(p=>p.join(' ').replace(/\s+/g,' '));
 }
-export async function convertPDF(data,filename) {
-  const task = getDocument({data:new Uint8Array(data),useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
+export async function convertPDF(pdfjs,data,filename) {
+  const task = pdfjs.getDocument({data:new Uint8Array(data),useSystemFonts:true,isEvalSupported:false,stopAtErrors:true});
   try {
     const doc = await task.promise;
     if (doc.numPages !== 14) throw Error('Expected a 14-page, double-sided 2019 print-and-play card deck.');
@@ -63,7 +62,7 @@ export async function convertPDF(data,filename) {
     }
     const sections = Object.fromEntries(Object.values(plural).map(s=>[s,[]]));
     const footer = words(first[1].filter(i=>i.y>12 && i.y<20));
-    const title = footer.match(/^(.*?)\s+FIASCO Playset$/i)?.[1] || basename(filename,'.pdf').replace(/^Fiasco_|_PNP_.*$/gi,'').replace(/_/g,' ');
+    const title = footer.match(/^(.*?)\s+FIASCO Playset$/i)?.[1] || filename.replace(/^.*[\\/]/,'').replace(/\.pdf$/i,'').replace(/^Fiasco_|_PNP_.*$/gi,'').replace(/_/g,' ');
     let opening = [];
     for(let page=1;page<=13;page+=2){
       const sheet = page===1 ? first : await cells(doc,page);

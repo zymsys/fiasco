@@ -14,8 +14,11 @@ textarea{font:inherit;width:100%;border-radius:7px;padding:.65em .95em;color:var
 .table{margin-top:1.6rem;padding-top:.6rem;border-top:1px solid #505871}.ticket.rejoin{max-width:22rem;margin-top:1rem}
 #titlecard{position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;background:var(--night);font:800 clamp(4rem,15vw,18rem)/1 "Barlow Condensed","Avenir Next Condensed",Impact,sans-serif;letter-spacing:-.035em;text-transform:uppercase;animation:card 2.8s both}
 @keyframes card{0%{opacity:0}12%,85%{opacity:1}100%{opacity:0}}@media(prefers-reduced-motion:reduce){#titlecard{animation:none}}
-html.tv{font-size:clamp(16px,1.3vw,48px)}html.tv header,html.tv main,html.tv .toasts{width:94%}html.tv header{padding:.6rem 0}html.tv main{padding:1.2rem 0}html.tv h1{font-size:clamp(2.4rem,4.2vw,3.6rem)}html.tv .lead{font-size:1.35rem}
+html.tv{font-size:clamp(16px,1.3vw,48px)}html.tv header,html.tv main,html.tv .toasts,html.tv footer{width:94%}html.tv header{padding:.6rem 0}html.tv main{padding:1.2rem 0}html.tv h1{font-size:clamp(2.4rem,4.2vw,3.6rem)}html.tv .lead{font-size:1.35rem}
 html.tv .staged{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:3vw;align-items:start}html.tv .staged>div{grid-column:1}html.tv .staged>[data-section=table]{grid-column:2;grid-row:1/span 9}
 html.tv .panel{margin-top:1rem;padding-top:.8rem}html.tv .panel h2{font-size:1.5rem}html.tv .twists li{line-height:1.3;padding:.15rem 0}
 html.tv .table{margin:0;padding:0;border:0}html.tv .ring{margin:0;font-size:.92rem}html.tv .ring li{line-height:1.3}
 @media(max-width:900px){html.tv .staged{display:block}}
+footer{width:min(90%,1340px);margin:auto;padding:1.5rem 0 2rem;border-top:1px solid #515972}footer p{font-size:.9rem;color:var(--muted);margin:0}.playing footer{display:none}
+.help pre{background:#0f1428;border:1px solid #505871;border-radius:7px;padding:1rem;overflow-x:auto;max-width:48rem}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}.help ol,.help ul{padding-left:1.3rem}.help li{margin-bottom:.45rem;max-width:48rem}.help section p{max-width:48rem}a.download{display:inline-block;padding:.65em .95em;border:1px solid #8790a7;border-radius:7px;color:var(--paper);text-decoration:none;font-weight:750}
+@media (min-width:700px){.help nav ul{columns:2;max-width:40rem}}

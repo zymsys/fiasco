@@ -1,0 +1,11 @@
+{
+  "name": "Bad Plan",
+  "short_name": "Bad Plan",
+  "description": "A shared TV screen and private phone hands for playing Fiasco together. Unofficial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#191f38",
+  "theme_color": "#1a2038",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

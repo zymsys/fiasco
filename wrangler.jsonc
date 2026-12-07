@@ -1,0 +1,21 @@
+// The hosted app: static files from dist/ plus the relay in worker.js. Deploy with `npm run deploy`.
+{
+  "name": "bad-plan",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  // One address only: tables and imported decks live in each address's browser storage.
+  "routes": [{"pattern": "badplan.vicmetcalfe.com", "custom_domain": true}],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Only relay connections run the Worker. Every other request is a static file.
+    "run_worker_first": ["/relay/*"]
+  },
+  "durable_objects": {
+    "bindings": [{"name": "RELAY", "class_name": "TableRelay"}]
+  },
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["TableRelay"]}],
+  "observability": {"enabled": false}
+}

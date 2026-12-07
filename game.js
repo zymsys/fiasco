@@ -1,21 +1,18 @@
-import {randomInt, randomUUID} from 'node:crypto';
-import {existsSync,readFileSync} from 'node:fs';
-import {loadLibrary} from './library.js';
+import {library} from './library.js';
 
-export const library = loadLibrary();
-const legacyFile = '.local/decks.json';
-const legacy = existsSync(legacyFile) ? JSON.parse(readFileSync(legacyFile)) : null;
-// Existing installations and saved tables can finish games using their original import.
-if (legacy) {
-  for (const [name,cards] of Object.entries(legacy.sets)) {
-    if (!library.sets.has(name)) library.add({name,type:'playset',cards});
-  }
-  if (!library.engines.has('Fiasco Engine')) library.add({name:'Fiasco Engine',type:'engine',outcomes:legacy.outcomes,aftermath:legacy.aftermath});
+export {library};
+// Random values come from Web Crypto, which runs the same on the host screen and in Node.
+function randomInt(n) {
+  const limit = 2**32 - 2**32 % n, value = new Uint32Array(1);
+  do crypto.getRandomValues(value); while (value[0] >= limit);
+  return value[0] % n;
 }
+export function randomHex(bytes) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+const randomUUID = () => randomHex(16);
 const defaultEngine = () => library.engines.has('Fiasco Engine') ? 'Fiasco Engine' : 'Studio Engine';
-function roomEngine(g) {
-  return g.engineDeck || legacy || library.engines.get(defaultEngine());
-}
+const roomEngine = g => g.engineDeck || library.engines.get(defaultEngine());
 const signs = ['positive', 'negative'];
 export function check(ok, message) { if (!ok) throw new Error(message); }
 function shuffle(cards) {

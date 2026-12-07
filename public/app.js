@@ -1,6 +1,27 @@
-'use strict';
-const [, role, id] = location.pathname.split('/');
+import QRCode from 'qrcode';
+import {hostTable, importDeck, tables} from '../client/host.js';
+import {joinTable} from '../client/guest.js';
+import {helpPage, wireHelp} from '../client/help.js';
+
+// Every screen is the same page. The #fragment picks it: #tv/<table> for the host screen,
+// #join/<table>[/k/<key>][/seat/<code>] for a phone. The key and code never reach a server.
+const parts = location.hash.slice(1).split('/');
+const role = ['tv','join'].includes(parts[0]) ? parts[0] : '';
+const id = /^[a-f0-9]{32}$/.test(parts[1]) ? parts[1] : '';
 const tv = role === 'tv';
+const field = name => { const i = parts.indexOf(name,2); return i > 0 ? parts[i+1] || '' : ''; };
+// Moving between help sections only scrolls. Any other change of screen starts the page afresh.
+const helpSection = hash => hash.match(/^#help(?:\/([a-z]+))?$/);
+window.addEventListener('hashchange',() => {
+  const section = helpSection(location.hash);
+  if (section && parts[0] === 'help') document.getElementById(section[1] || 'app')?.scrollIntoView();
+  else location.reload();
+});
+// The local server sets config.json: a LAN address for invites and no encryption. The hosted site has none.
+const config = await fetch('config.json',{cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const base = new URL('./',location.href).href;
+const joinBase = config.joinBase || base;
+if ('serviceWorker' in navigator && !config.lan) navigator.serviceWorker.register('sw.js').catch(() => {});
 const app = document.querySelector('#app');
 const error = document.querySelector('#error');
 const notice = document.querySelector('#notice');
@@ -8,18 +29,19 @@ const live = document.querySelector('#live');
 const titlecard = document.querySelector('#titlecard');
 document.documentElement.classList.toggle('tv',tv);
 let state, selected, busy = false, reading = false;
-let importStatus = '', rejoin = null, lastEvent = null, lastCue = '', lastEra, lastRemote = '', noticeTimer, cardTimer;
+let importStatus = '', rejoin = null, lastEvent = null, lastCue = '', lastEra, noticeTimer, cardTimer, conn, invite = '', inviteQR = '';
 const selectDeck = (label,field,names,preferred) => '<label for="deck-'+field+'">'+label+'</label><select id="deck-'+field+'" name="'+field+'">'+names.map(n=>'<option'+(n===preferred?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
-const storageKey = 'fiasco-seat-'+id;
-const inviteKey = 'fiasco-invite-'+id;
-// An invite carries the remote table key. A host-issued rejoin link adds a one-use seat code.
-const link = role==='join' && location.hash.match(/^#([a-f0-9]{48})?-?(?:seat-([a-f0-9]{32}))?$/);
-if (link && (link[1] || link[2])) {
-  if (link[1]) sessionStorage.setItem(inviteKey,link[1]);
-  history.replaceState(null,'',location.pathname);
+const storageKey = 'badplan-seat-'+id;
+const keyStore = 'badplan-key-'+id;
+// An invite carries the table's encryption key, and a host-issued rejoin link adds a one-use seat code.
+// The phone keeps the key and clears both from the address bar.
+const claimCode = role === 'join' ? field('seat') : '';
+if (role === 'join' && id) {
+  if (field('k')) localStorage.setItem(keyStore,field('k'));
+  if (parts.length > 2) history.replaceState(null,'','#join/'+id);
 }
-const claimCode = link ? link[2] : '';
-const inviteToken = sessionStorage.getItem(inviteKey);
+const joinLink = (key,code) => joinBase+'#join/'+id+(key ? '/k/'+key : '')+(code ? '/seat/'+code : '');
+const qr = text => QRCode.toString(text,{type:'svg',margin:4}).then(svg => 'data:image/svg+xml,'+encodeURIComponent(svg));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (type,label,props={},cls='',aria='') => '<button class="'+cls+'"'+(aria ? ' aria-label="'+esc(aria)+'"':'')+' data-command="'+esc(JSON.stringify({type,...props}))+'">'+esc(label)+'</button>';
 const actions = (...buttons) => '<div class="actions">'+buttons.join('')+'</div>';
@@ -74,7 +96,9 @@ function lobby() {
   const cast = '<section class="panel"><h2>Cast · '+count+' / 5</h2>'+roster()+'</section>';
   if (tv) return '<div class="lobby"><div>'+heading('Casting call','Take a seat.','Scan the code on your phone. Neighbors in this list share a relationship, and the last player sits next to the first.')+cast+
     '<p class="muted">'+(count ? 'The host can rearrange the circle and deal from their phone once three people join.' : 'Waiting for the first player.')+'</p></div>'+
-    '<figure class="ticket"><img alt="Scan to join this table" src="/api/'+id+'/qr"><figcaption><strong>Join this table</strong><br><a href="'+esc(state.joinUrl)+'">'+esc(state.joinUrl)+'</a></figcaption></figure></div>';
+    '<div><figure class="ticket"><img alt="Scan to join this table" src="'+esc(inviteQR)+'"><figcaption><strong>Join this table</strong><br>'+
+    (config.lan ? 'Join this Wi-Fi first.' : 'Scan with your phone, or copy the invite into your group chat.')+'</figcaption></figure>'+
+    actions(btn('copyInvite','Copy invite link',{},'secondary'))+'</div></div>';
   if (state.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. The host can rearrange the circle before dealing.')+form('join',nameField('Your name'),'Join table')+cast;
   return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Arrange the circle, then deal when everyone has joined.' : 'Waiting for the host to deal.')+cast+
     (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+selectDeck('Engine','engine',state.engines,state.defaultEngine),'Deal cards'):'');
@@ -185,7 +209,7 @@ function judgment() {
   return html;
 }
 function recapText() {
-  const s = state, lines = ['**Fiasco: '+s.playset+'**','','**Cast**'];
+  const s = state, lines = ['**'+s.playset+'**','','**Cast**'];
   for (const e of s.endings) lines.push('• '+player(e.seat)+' ('+s.players[e.seat].name+'), '+score(e)+': '+e.text);
   lines.push('','**Relationships**');
   s.edges.forEach((e,i)=>lines.push('• '+pair(i)+': '+e.relationship.text+' ('+e.detail.kind+': '+e.detail.text+')'));
@@ -206,25 +230,17 @@ function epilogue() {
   if (!s.done) return html;
   return html+'<section class="panel"><h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
     '<details id="recap"><summary>Story recap to share</summary><p>Copy the cast, relationships, Tilt and endings into your group chat.</p><textarea id="recap-text" readonly rows="10" aria-label="Story recap">'+esc(recapText())+'</textarea>'+
-    actions(btn('copyRecap','Copy recap'))+'</details>'+(tv ? '<p><a href="/">Open a new table</a></p>':'');
+    actions(btn('copyRecap','Copy recap'))+'</details>'+(tv ? '<p><a href="#">Open a new table</a></p>':'');
 }
 function seatLinks() {
   let html = '<details id="seats"><summary>Help a player rejoin</summary><p>Make a one-use link for someone whose phone lost its seat. Their old device is signed out.</p>'+
     actions(...state.players.map((p,i)=>btn('seatLink',p.name,{seat:i},'secondary','Rejoin link for '+p.name)));
-  if (rejoin) html += '<figure class="ticket rejoin"><img alt="Scan to rejoin as '+esc(rejoin.name)+'" src="data:image/svg+xml,'+esc(encodeURIComponent(rejoin.qr))+'"><figcaption><strong>Rejoin as '+esc(rejoin.name)+'</strong><br>'+
+  if (rejoin) html += '<figure class="ticket rejoin"><img alt="Scan to rejoin as '+esc(rejoin.name)+'" src="'+esc(rejoin.qr)+'"><figcaption><strong>Rejoin as '+esc(rejoin.name)+'</strong><br>'+
     'This code works once and expires in 15 minutes. Anyone who sees it can take the seat, so send remote players the copied link privately.</figcaption></figure>'+
-    actions(btn('copyRejoin','Copy link'),rejoin.remote ? btn('copyRejoin','Copy remote link',{remote:true}):'',btn('seatDone','Done',{},'secondary'));
+    actions(btn('copyRejoin','Copy link'),btn('seatDone','Done',{},'secondary'));
   return html+'</details>';
 }
-function remotePanel() {
-  const {invite,message} = state.remote;
-  let html = '';
-  if (invite) html = '<section class="panel"><h2>Remote play</h2><label>Discord player invite<input readonly id="remote-invite" value="'+esc(invite)+'"></label>'+
-    actions(btn('copyInvite','Copy invite'),btn('remoteStop','Stop remote play',{},'secondary'))+'</section>';
-  else if (!state.done) html = '<details id="remote"><summary>Play remotely</summary><p>Open a temporary router port for this table. Anyone with the invite can connect directly to your public IP over unencrypted HTTP. Keep this host screen open during play.</p>'+btn('remoteStart','Start remote play')+'</details>';
-  return html+(message ? '<p>'+esc(message)+'</p>':'');
-}
-const sections = ['main','ticker','yours','tilt','table','foot','import','remote','seats'];
+const sections = ['main','ticker','yours','tilt','table','foot','import','seats'];
 const painted = {};
 const keyOf = el => !el || !app.contains(el) ? '' : el.id ? '#'+el.id : el.dataset.command ? 'c'+el.dataset.command : el.dataset.card ? 'k'+el.dataset.card :
   'backName' in el.dataset ? 'b'+el.dataset.backName : el.name ? 'n'+el.name : el.tagName === 'SUMMARY' ? 's'+el.parentElement.id : el.type === 'submit' ? 'f'+el.form?.dataset.type : '';
@@ -270,11 +286,9 @@ function announce() {
     lines.push(mine);
     if (lastEvent !== null) navigator.vibrate?.(200);
   }
-  const remote = state.remote?.message || '';
-  if (remote && remote !== lastRemote) lines.push(remote);
-  lastEvent = events.at(-1)?.n ?? 0; lastCue = mine; lastRemote = remote;
+  lastEvent = events.at(-1)?.n ?? 0; lastCue = mine;
   if (lines.length) tell(lines.join(' '));
-  document.title = (mine ? '● Your move · ':'')+'Fiasco • '+(tv ? 'TV':'Screening room');
+  document.title = (mine ? '● Your move · ':'')+'Bad Plan'+(tv ? ' • TV':'');
 }
 // A title card marks each act on the TV. It is decoration: the announcement carries the same news.
 function marquee() {
@@ -291,6 +305,7 @@ function marquee() {
 function render() {
   const s = state, phase = s.phase, html = {};
   app.className = !tv ? 'phone' : s.edges.length ? 'staged':'';
+  document.documentElement.classList.toggle('playing',tv && phase !== 'lobby');
   if (!tv && s.seat < 0 && phase !== 'lobby') html.main = heading('Table in play','Seats are closed.','Return with the browser you used to join, or ask the host for a rejoin link.');
   else {
     const pages = {lobby,relationships:setup,details:setup,characters,scene,break:intermission,tilt,judgment,epilogue};
@@ -305,34 +320,34 @@ function render() {
       (director() && s.undo ? '<details><summary>Host tools</summary><p>Rewind the last recorded step:</p><p class="muted">'+esc(s.undo)+'</p>'+btn('undo','Undo this step',{},'secondary')+'</details>':'')+
       (s.paused ? '' : btn('pause','Let’s Not',{},'secondary'))+'</div>';
   }
-  if (tv && phase === 'lobby' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) html.import = '<details id="import"><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple></details>'+(importStatus ? '<p>'+esc(importStatus)+'</p>':'');
-  if (tv && s.remote) {
-    html.remote = remotePanel();
-    if (phase !== 'lobby' && !s.done) html.seats = seatLinks();
-  }
+  if (tv && phase === 'lobby') html.import = '<details id="import"><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer. They stay in this browser: phones only see the cards dealt to them.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple><p><a href="#help/decks" target="_blank">How to write your own deck</a></p></details>'+(importStatus ? '<p>'+esc(importStatus)+'</p>':'');
+  if (tv && phase !== 'lobby' && !s.done) html.seats = seatLinks();
   paint(html);
   announce();
   marquee();
   app.setAttribute('aria-busy','false');
 }
-async function request(path,data) {
-  const token = localStorage.getItem(storageKey);
-  const res = await fetch(path,{method:data ? 'POST':'GET',headers:{'Content-Type':'application/json',...(tv ? {'X-Fiasco-Screen':'tv'}:{}),...(inviteToken ? {'X-Table-Invite':inviteToken}:{}),...(!tv && token ? {Authorization:'Bearer '+token}:{})},body:data ? JSON.stringify(data):undefined});
-  const result = await res.json();
-  if (!res.ok) throw Error(result.error || 'Request failed.');
-  return result;
+// The host screen reads its own table. A phone asks the host screen through the relay.
+function request(route,action) {
+  if (tv) throw Error('The host screen cannot play a seat. Join from a phone or another browser.');
+  return conn.request(route,action);
 }
-const endpoint = route => '/api/'+id+'/'+route;
+// A view that started before this player’s own command can arrive late. Never step backwards.
+function show(fresh) {
+  if (busy || state && fresh.rev < state.rev) return;
+  state = fresh; render();
+}
 async function refresh() {
-  if (!role || reading || busy || (inviteToken && state?.done)) return;
+  if (!role || reading || busy) return;
+  if (tv) return show(conn.view());
   reading = true;
-  try {
-    const fresh = await request(endpoint('state'));
-    // A poll that started before this player’s own command can arrive late. Never step backwards.
-    if (!busy && (!state || fresh.rev >= state.rev)) { state = fresh; render(); }
-    if (error.dataset.connection) {error.textContent='';delete error.dataset.connection;}
-  } catch(e) { error.textContent = e.message+' · Reconnecting…';error.dataset.connection='1'; }
+  try { show(await request('state')); connection(''); }
+  catch(e) { connection(e.message); }
   finally {reading=false;}
+}
+function connection(message) {
+  if (message) { error.textContent = message; error.dataset.connection = '1'; }
+  else if (error.dataset.connection) { error.textContent = ''; delete error.dataset.connection; }
 }
 // Phones on plain HTTP have no clipboard API, so fall back to copying from a visible field.
 async function copyText(text,field) {
@@ -349,30 +364,27 @@ async function command(a) {
   busy=true; error.textContent='';
   try {
     if (a.type === 'newTable') {
-      const made = await request('/api/new',{});
-      location.assign('/tv/'+made.id);
+      if (!crypto.subtle) throw Error('Open the TV screen at its https:// address, or at http://localhost on the computer running the app.');
+      location.assign('#tv/'+await tables.create({encrypt:!config.lan}));
     } else if (a.type === 'copyInvite') {
-      const input=document.querySelector('#remote-invite');
-      await copyText(input.value,input);
-      note('Invite copied.');
+      await copyText(invite);
+      note('Invite copied. Anyone with it can join this table, so share it privately.');
     } else if (a.type === 'copyRejoin') {
-      await copyText(a.remote ? rejoin.remote : rejoin.link);
+      await copyText(rejoin.link);
       note('Rejoin link for '+rejoin.name+' copied.');
     } else if (a.type === 'copyRecap') {
       const field=document.querySelector('#recap-text');
       await copyText(field.value,field);
       note('Recap copied.');
     } else if (a.type === 'seatLink') {
-      rejoin = await request(endpoint('seat'),{seat:a.seat});
-      note('Rejoin link ready for '+rejoin.name+'.');
-    } else if (a.type === 'remoteStart' || a.type === 'remoteStop') {
-      note(a.type==='remoteStart' ? 'Contacting your router…':'Closing remote play…');
-      await request(endpoint('remote/'+(a.type==='remoteStart'?'start':'stop')),{});
-      note('');
+      const {name,code} = conn.seatCode(a.seat);
+      const link = joinLink(conn.key,code);
+      rejoin = {name,link,qr:await qr(link)};
+      note('Rejoin link ready for '+name+'.');
     } else if (a.type === 'join') {
-      const joined = await request(endpoint('join'),a);
+      const joined = await request('join',a);
       localStorage.setItem(storageKey,joined.token);
-    } else await request(endpoint('act'),{...a,rev:state.rev,round:state.round,turn:state.turn});
+    } else await request('act',{...a,rev:state.rev,round:state.round,turn:state.turn});
     selected=null;
   } catch(e) { note(''); error.textContent=e.message; }
   finally {
@@ -407,19 +419,15 @@ app.addEventListener('change',async e=>{
   const messages = [];
   for(const file of selectedFiles) {
     try {
-      const response = await fetch('/api/import?name='+encodeURIComponent(file.name),{
-        method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error);
-      messages.push((result.updated ? 'Updated ' : result.added ? 'Imported ' : 'Already installed: ')+result.name+'.');
+      if (file.size > 16*1024*1024) throw Error('The deck must be under 16 MB.');
+      const result = await importDeck(file);
+      messages.push((result.updated ? 'Updated ' : result.added ? 'Imported ' : 'Already installed: ')+result.deck.name+'.');
     } catch(err) { messages.push(file.name+': '+err.message); }
   }
   importStatus = messages.join(' ');
   busy = false;
-  render();
+  conn.changed();
   tell(importStatus);
-  await refresh();
 });
 app.addEventListener('submit',e=>{
   e.preventDefault();
@@ -437,32 +445,63 @@ async function stayAwake() {
 document.addEventListener('visibilitychange',()=>{
   if (document.visibilityState !== 'visible') return;
   stayAwake();
+  conn?.wake();
   refresh();
 });
+window.addEventListener('online',() => conn?.wake());
 function where(t) {
   if (t.phase === 'lobby') return 'In the lobby';
   if (['relationships','details','characters'].includes(t.phase)) return 'Setting up';
   if (['judgment','epilogue'].includes(t.phase)) return 'In the Aftermath';
   return (t.round > 2 ? 'Act Two':'Act One')+(t.playset ? ' of '+t.playset:'');
 }
-async function home() {
-  try {
-    const {tables} = await request('/api/tables');
-    if (!tables.length) return command({type:'newTable'});
-    app.innerHTML = heading('Screening room','Welcome back.','Pick up a saved table or start a new one.')+
-      '<ul class="roster">'+tables.map(t=>'<li><a href="/tv/'+esc(t.id)+'">'+esc(list(t.players))+'</a><span class="muted">'+esc(where(t))+'</span></li>').join('')+'</ul>'+
-      actions(btn('newTable','Start a new table'));
-    app.setAttribute('aria-busy','false');
-  } catch(e){app.innerHTML=heading('Screening room','Open the host screen',e.message);}
+function home() {
+  tables.refresh();
+  const saved = tables.list();
+  app.innerHTML = heading('Screening room',saved.length ? 'Welcome back.' : 'Bring a bad plan.',saved.length ? 'Pick up a saved table or start a new one.' :
+    'Open this page on the computer connected to your TV and start a table. Everyone else joins on their phone by scanning its code.')+
+    (saved.length ? '<ul class="roster">'+saved.map(t=>'<li><a href="#tv/'+esc(t.id)+'">'+esc(list(t.players))+'</a><span class="muted">'+esc(where(t))+'</span></li>').join('')+'</ul>' : '')+
+    actions(btn('newTable','Start a new table'))+
+    (saved.length ? '' : '<p class="muted">The TV screen runs the game and saves it in this browser. Players connect to it directly, sealed with a key that never reaches a server.</p>')+
+    '<p><a href="#help">How to play, and how to write your own decks</a></p>';
+  app.setAttribute('aria-busy','false');
+}
+function help() {
+  document.title = 'Help · Bad Plan';
+  app.className = 'help';
+  app.innerHTML = helpPage();
+  wireHelp(app);
+  app.setAttribute('aria-busy','false');
+  const section = helpSection(location.hash)?.[1];
+  if (section) document.getElementById(section)?.scrollIntoView();
 }
 async function boot(){
+  if (parts[0] === 'help') return help();
   if (!role) return home();
-  if (claimCode) {
-    try { localStorage.setItem(storageKey,(await request(endpoint('claim'),{code:claimCode})).token); }
-    catch(e) { error.textContent = e.message; }
+  if (!id) { app.innerHTML = heading('Screening room','This link is incomplete.','Scan the TV’s code again, or ask the host to copy the invite.'); return; }
+  if (tv) {
+    if (!crypto.subtle) { app.innerHTML = heading('Screening room','Open the TV screen securely.','Use the https:// address, or http://localhost on the computer running the app.'); return; }
+    try {
+      conn = await hostTable(id,{base,onChange:refresh,onStatus:s => connection(s.final || (s.online ? '' : 'Phones can’t reach this table right now. Reconnecting…'))});
+    } catch(e) { app.innerHTML = heading('Screening room','This table isn’t saved in this browser.','Open the table on the computer that started it, or start a new one.')+actions(btn('newTable','Start a new table')); app.setAttribute('aria-busy','false'); return; }
+    invite = joinLink(conn.key);
+    inviteQR = await qr(invite);
+  } else {
+    if (!config.lan && !localStorage.getItem(keyStore)) { app.innerHTML = heading('Screening room','This invite is missing its key.','Scan the TV’s code again, or ask the host to copy the invite link.'); return; }
+    conn = await joinTable({base,id,key:localStorage.getItem(keyStore) || '',token:() => localStorage.getItem(storageKey) || '',
+      onState:fresh => { connection(''); show(fresh); },
+      onStatus:s => connection(s.final || (!s.online ? 'Reconnecting to the table…' : s.host ? '' : 'Waiting for the host screen…'))});
+    if (claimCode) {
+      // The claim waits until the host screen answers.
+      const claim = async () => {
+        try { localStorage.setItem(storageKey,(await request('claim',{code:claimCode})).token); await refresh(); }
+        catch(e) { if (/offline|Reconnecting/.test(e.message)) return setTimeout(claim,1000); error.textContent = e.message; }
+      };
+      claim();
+    }
   }
   stayAwake();
-  await refresh();
-  setInterval(refresh,800);
+  // A phone asks for the table as soon as the relay says the host screen is there.
+  if (tv) refresh();
 }
 boot();

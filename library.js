@@ -1,8 +1,3 @@
-import {mkdirSync, readdirSync, readFileSync, writeFileSync, linkSync, unlinkSync, existsSync, renameSync} from 'node:fs';
-import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
-
-export const privateDir = '.local/decks';
 const playsetHeadings = {Relationships:'Relationship', Needs:'Need', Objects:'Object', Locations:'Location'};
 const engineHeadings = ['Positive outcomes','Negative outcomes','Positive aftermath','Negative aftermath'];
 // A playset may also suggest opening Scenes.
@@ -68,45 +63,24 @@ export function parseDeck(markdown) {
   return {name,type:'engine',outcomes,aftermath};
 }
 
-export function loadLibrary(local = privateDir) {
-  const sets = new Map(), engines = new Map();
-  function add(deck) {
-    const collection = deck.type === 'engine' ? engines : sets;
-    if (collection.has(deck.name)) throw Error('Duplicate '+deck.type+' title: '+deck.name);
-    collection.set(deck.name,deck);
-  }
-  mkdirSync(local,{recursive:true});
-  for (const dir of ['decks',local]) {
-    for (const file of readdirSync(dir).filter(n=>n.endsWith('.md')).sort()) {
-      try { add(parseDeck(readFileSync(join(dir,file),'utf8'))); }
-      catch(e) { throw Error(join(dir,file)+': '+e.message); }
-    }
-  }
-  return {sets,engines,add};
-}
+// The decks a table can deal from. Built-in decks ship with the app; imported ones live with the host screen.
+export const library = {sets:new Map(), engines:new Map(), builtIn:new Set()};
+const shelf = deck => deck.type === 'engine' ? library.engines : library.sets;
 
-// Link the completed temporary file into place without replacing an existing deck.
-export function installDeck(markdown,local = privateDir, {fromPDF = false} = {}) {
+export function addBuiltIn(markdown) {
   const deck = parseDeck(markdown);
-  const collection = loadLibrary(local)[deck.type === 'engine' ? 'engines':'sets'];
-  const existing = collection.get(deck.name);
-  const stem = deck.name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'deck';
-  const path = join(local,deck.type+'-'+stem+'.md');
-  if (existing) {
-    if (JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
-    // Only upgrade a byte-for-byte copy of an earlier import of the same PDF, from before card backs or Kickers were read.
-    const without = (text, names, kickers) => (names ? text.replace(/^  Name: .+\n/gm,'') : text).replace(kickers ? /\n## Kickers\n[\s\S]*$/ : '','');
-    const earlier = [without(markdown,true,true),without(markdown,false,true),without(markdown,true,false)].filter(text => text !== markdown);
-    if (!fromPDF || deck.type !== 'playset' || !existsSync(path) || !earlier.includes(readFileSync(path,'utf8'))) {
-      throw Error('A different '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck or edit its local file.');
-    }
-  }
-  const temp = join(local,randomUUID()+'.tmp');
-  writeFileSync(temp,markdown,{mode:0o600,flag:'wx'});
-  if (existing) {
-    try { renameSync(temp,path); } finally { if (existsSync(temp)) unlinkSync(temp); }
-    return {deck,added:false,updated:true,path};
-  }
-  try { linkSync(temp,path); } finally { unlinkSync(temp); }
-  return {deck,added:true,path};
+  if (shelf(deck).has(deck.name)) throw Error('Duplicate '+deck.type+' title: '+deck.name);
+  shelf(deck).set(deck.name,deck);
+  library.builtIn.add(deck.type+':'+deck.name);
+  return deck;
 }
+// Importing a title again replaces the earlier import, so a fresh PDF conversion or an edited Markdown file takes effect.
+export function installDeck(markdown) {
+  const deck = parseDeck(markdown);
+  check(!library.builtIn.has(deck.type+':'+deck.name),'A built-in '+deck.type+' already uses the title “'+deck.name+'”. Rename your deck.');
+  const existing = shelf(deck).get(deck.name);
+  if (existing && JSON.stringify(existing) === JSON.stringify(deck)) return {deck,added:false};
+  shelf(deck).set(deck.name,deck);
+  return {deck,added:!existing,updated:!!existing};
+}
+function check(ok,message) { if (!ok) throw Error(message); }

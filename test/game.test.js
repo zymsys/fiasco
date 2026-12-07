@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import './decks.js';
 import {addPlayer, act, newRoom, reseat, view, library} from '../game.js';
 
 test('saved hands get their own leftover card names during character setup', () => {
