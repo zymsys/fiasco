@@ -55,7 +55,7 @@ In the lobby on the shared screen, expand **Import decks** and select one or mor
 
 **Purchased PDFs.** The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia, and the Fiasco Engine. Select the card PDFs themselves. The rulebook, board, reference sheets, and tuckboxes use different layouts.
 
-**Original playsets.** Copy [Last Broadcast](decks/last-broadcast.md), give it a new `#` title, and write one bullet per card under the four card headings in the example. The `## Kickers` section is optional: each bullet suggests an opening scene, and the app offers them while the first scene is being set. Include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Here's one card:
+**Original playsets.** Copy [Last Broadcast](decks/last-broadcast.md), give it a new `#` title, and write one bullet per card under the four card headings in the example. Paragraphs between the title and the first section are an optional description, which the shared screen shows during setup. The `## Kickers` section is optional: each bullet suggests an opening scene, and the app offers them while the first scene is being set. Include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Here's one card:
 
 ```md
 ## Relationships

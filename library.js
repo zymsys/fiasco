@@ -5,15 +5,18 @@ const optionalHeading = 'Kickers';
 
 export function parseDeck(markdown) {
   const lines = markdown.replace(/^\uFEFF/,'').split(/\r?\n/);
-  let name, section;
-  const sections = new Map();
+  let name, section, gap = true;
+  const sections = new Map(), description = [];
   for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
-    if (!line) continue;
+    if (!line) { gap = true; continue; }
     const fail = message => { throw Error('Line '+(index+1)+': '+message); };
     if (!name) {
       if (!/^# \S/.test(line)) fail('Start the deck with # and its title.');
       name = line.slice(2).trim();
+    } else if (!section && !line.startsWith('## ') && !line.startsWith('- ')) {
+      // Plain paragraphs between the title and the first section describe the deck. A blank line starts a new paragraph.
+      if (gap) description.push(line); else description[description.length-1] += ' '+line;
     } else if (line.startsWith('## ')) {
       section = line.slice(3).trim();
       if (!Object.hasOwn(playsetHeadings,section) && !engineHeadings.includes(section) && section !== optionalHeading) fail('Unknown section '+section);
@@ -28,6 +31,7 @@ export function parseDeck(markdown) {
       const text = line.slice(2).trim();
       sections.get(section).push(Object.hasOwn(playsetHeadings,section) ? {text} : text);
     }
+    gap = false;
   }
   if (!name || !sections.size) throw Error('The deck needs a title and card sections.');
   const playset = [...sections.keys()].some(k => Object.hasOwn(playsetHeadings,k));
@@ -43,7 +47,7 @@ export function parseDeck(markdown) {
     for (const [heading,kind] of Object.entries(playsetHeadings)) {
       for (const card of sections.get(heading)) cards.push({id:String(cards.length+1),kind,...card});
     }
-    return {name,type:'playset',cards,...(kickers?.length ? {kickers} : {})};
+    return {name,type:'playset',cards,...(kickers?.length ? {kickers} : {}),...(description.length ? {description} : {})};
   }
   const outcomes=[], aftermath=[];
   for (const heading of engineHeadings) {
@@ -60,7 +64,7 @@ export function parseDeck(markdown) {
     if (outcome && values.length < 10) throw Error(heading+' needs at least 10 cards.');
     if (!outcome && (!values.includes(0) || new Set(values).size !== values.length)) throw Error(heading+' needs unique thresholds including zero.');
   }
-  return {name,type:'engine',outcomes,aftermath};
+  return {name,type:'engine',outcomes,aftermath,...(description.length ? {description} : {})};
 }
 
 // The decks a table can deal from. Built-in decks ship with the app; imported ones live with the host screen.

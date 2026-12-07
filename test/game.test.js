@@ -208,3 +208,22 @@ test('a rejoin link moves a seat to a new device', () => {
   assert.equal(g.players[1].token,fresh);
   assert.throws(()=>reseat(g,7),/no longer/);
 });
+test('the playset description is shown while the table is set up, then put away', () => {
+  const g = newRoom();
+  for (const n of ['A','B','C']) addPlayer(g,n);
+  const deck = library.sets.get('Last Broadcast');
+  library.sets.set('Described',{...deck,name:'Described',description:['A station on its final night.']});
+  try {
+    assert.deepEqual(view(g,-1).about,[]);
+    act(g,0,{type:'start',playset:'Described',engine:'Studio Engine'});
+    assert.deepEqual(view(g,-1).about,['A station on its final night.']);
+    while (['relationships','details'].includes(g.phase)) {
+      const card = view(g,g.turn).hand.find(c=>c.pairs.length);
+      act(g,g.turn,card ? {type:'place',card:card.id,edge:card.pairs.at(-1)}:{type:'pass'});
+    }
+    for (let i=0;i<3;i++) act(g,i,{type:'name',name:'Character '+i});
+    assert.deepEqual(view(g,-1).about,['A station on its final night.']);
+    act(g,0,{type:'scenes'});
+    assert.deepEqual(view(g,-1).about,[]);
+  } finally { library.sets.delete('Described'); }
+});

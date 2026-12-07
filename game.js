@@ -292,6 +292,8 @@ export function view(g, seat) {
     // Choices stay private until everyone has one. A split is then shown so the group can talk it over.
     split:!drawn && ballots.length > 0 && ballots.length === g.players.length - 1 ? Object.fromEntries(signs.map(s => [s,g.players.flatMap((_,i) => g.votes[i] === s ? [i] : [])])) : null,
     // Kickers are a playset’s suggested opening Scenes, offered until the first Scene’s outcome is being decided.
+    // A playset's description sets the scene while the table is being built.
+    about:['relationships','details','characters'].includes(phase) ? library.sets.get(playset)?.description ?? [] : [],
     kickers:phase === 'scene' && round === 1 && turn === 0 && !drawn && !ballots.length ? library.sets.get(playset)?.kickers ?? [] : [],
     choices:phase === 'tilt' ? signs.filter(s => !tilt.some(c => c.sign === s)).map(sign => ({sign,...tiltOptions(g,sign)})).filter(o => o.cards.length) : []};
 }

@@ -1,5 +1,7 @@
 # Last Broadcast
 
+A small radio station on its final night. Everyone wants the last word.
+
 ## Relationships
 - Former co-hosts who still interrupt each other at dinner
   Name: Frankie

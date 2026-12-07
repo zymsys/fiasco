@@ -262,7 +262,7 @@ function seatLinks() {
     actions(btn('copyRejoin','Copy link'),btn('seatDone','Done',{},'secondary'));
   return html+'</details>';
 }
-const sections = ['main','ticker','yours','tilt','table','foot','import','seats'];
+const sections = ['main','about','ticker','yours','tilt','table','foot','import','seats'];
 const painted = {};
 const keyOf = el => !el || !app.contains(el) ? '' : el.id ? '#'+el.id : el.dataset.command ? 'c'+el.dataset.command : el.dataset.card ? 'k'+el.dataset.card :
   'backName' in el.dataset ? 'b'+el.dataset.backName : el.name ? 'n'+el.name : el.tagName === 'SUMMARY' ? 's'+el.parentElement.id : el.type === 'submit' ? 'f'+el.form?.dataset.type : '';
@@ -336,6 +336,7 @@ function render() {
     // The endings already fill the page, so the Aftermath leaves the line to the live region.
     if (latest && !['lobby','epilogue'].includes(phase)) html.ticker = '<p class="ticker"><span class="sr">Latest: </span>'+esc(latest.text)+'</p>';
     if (!tv && s.seat >= 0 && s.edges.length) html.yours = yours();
+    if (tv && s.about?.length) html.about = '<section class="panel about"><h2>About '+esc(s.playset)+'</h2>'+s.about.map(p=>'<p>'+esc(p)+'</p>').join('')+'</section>';
     if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+'</p>').join('')+'</section>';
     if (s.edges.length) html.table = board();
     if (!tv && s.seat >= 0) html.foot = '<div class="foot">'+

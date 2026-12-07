@@ -49,6 +49,8 @@ export function helpPage() {
 <p>A playset starts with its title after <code>#</code>, then four sections. Each card is one line starting with <code>- </code>. Blank lines don’t matter, and the sections can be in any order. This example is shortened: a real playset needs the minimum below.</p>
 ${code(`# Last Broadcast
 
+A small radio station on its final night. Everyone wants the last word.
+
 ## Relationships
 - Former co-hosts who still interrupt each other at dinner
   Name: Frankie
@@ -68,6 +70,7 @@ ${code(`# Last Broadcast
 <ul>
 <li><strong>The four card sections</strong> are spelled exactly <code>## Relationships</code>, <code>## Needs</code>, <code>## Objects</code>, and <code>## Locations</code>.</li>
 <li><strong>Minimum size:</strong> 5 Relationships, 2 Needs, 1 Object, 1 Location, and at least 3 Objects and Locations together. That is enough for 5 players, but more cards make better choices: the official playsets have 18, 13, 9, and 9. The whole playset is shuffled and dealt evenly to the players.</li>
+<li><strong>Description (optional):</strong> plain paragraphs between the title and the first section introduce the playset. The shared screen shows them while the table is being set up, so someone can read them aloud. Separate paragraphs with a blank line.</li>
 <li><strong>Names (optional):</strong> an indented <code>Name:</code> line under a card gives players a suggestion when they name their characters. Players see the names on their own leftover cards.</li>
 <li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them while the first scene is being set.</li>
 </ul></section>
