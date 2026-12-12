@@ -39,7 +39,7 @@ const notice = document.querySelector('#notice');
 const live = document.querySelector('#live');
 const titlecard = document.querySelector('#titlecard');
 document.documentElement.classList.toggle('tv',tv);
-let state, selected, busy = false, reading = false;
+let state, selected, aim = null, busy = false, reading = false;
 let importStatus = '', rejoin = null, lastEvent = null, lastCue = '', lastEra, noticeTimer, cardTimer, conn, invite = '', inviteQR = '';
 const selectDeck = (label,field,names,preferred) => '<label for="deck-'+field+'">'+label+'</label><select id="deck-'+field+'" name="'+field+'">'+names.map(n=>'<option'+(n===preferred?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
 const storageKey = 'badplan-seat-'+id;
@@ -112,13 +112,18 @@ function lobby() {
     actions(btn('copyInvite','Copy invite link',{},'secondary'))+'</div></div>';
   if (state.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. The host can rearrange the circle before dealing.')+form('join',nameField('Your name'),'Join table')+cast;
   return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Arrange the circle, then deal when everyone has joined.' : 'Waiting for the host to deal.')+cast+
-    (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+selectDeck('Engine','engine',state.engines,state.defaultEngine),'Deal cards'):'');
+    (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+selectDeck('Engine','engine',state.engines,state.defaultEngine)+
+      '<label for="deck-rules">Rules</label><select id="deck-rules" name="rules"><option value="classic">Classic: the card edition as printed</option><option value="badplan">Bad Plan: aimed Tilts, an Act Two Need, limits on screen</option></select>'+
+      '<label>Limits for this table (Bad Plan rules, optional)<input name="limits" maxlength="200" autocomplete="off" placeholder="For example: no romance, nothing about pets"></label>','Deal cards'):'');
 }
 const inPlay = () => ['scene','break','tilt','judgment','epilogue'].includes(state.phase);
 const stacks = p => inPlay() ? '<span class="stacks"><span class="chip positive">'+p.positive+' positive</span><span class="chip negative">'+p.negative+' negative</span></span>':'';
 const bond = (i,label,spot,style='') => {
   const e = state.edges[i];
-  return '<li class="bond'+(spot ? ' spot':'')+'"'+style+'>'+label+'<div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>':'')+'</li>';
+  // Under Bad Plan rules, the Act Two Need and any twist aimed at this pair travel with it.
+  const extra = (state.extraNeed?.edge === i ? '<small class="twist">Act Two Need · '+esc(state.extraNeed.text)+'</small>':'')+
+    state.tilt.filter(c=>c.edge === i).map(c=>'<small class="twist">Tilt · '+esc(c.text)+'</small>').join('');
+  return '<li class="bond'+(spot ? ' spot':'')+'"'+style+'>'+label+'<div>'+esc(e.relationship?.text || 'Open relationship')+'</div>'+(e.detail ? '<small>'+esc(e.detail.kind)+' · '+esc(e.detail.text)+'</small>':'')+extra+'</li>';
 };
 // The circle, in reading order: each player, then the relationship they share with the next one. The last one wraps around to the first.
 // A wide shared screen lays the same list out as a real circle: players around the edge, each relationship on the line between its two players.
@@ -155,21 +160,26 @@ function setup() {
   const mix = {3:'One Need, one Object and one Location.',4:'Two nonadjacent Needs, one Object and one Location.',5:'Two nonadjacent Needs, one Object, one Location and one more Object or Location.'};
   const top = heading(rel ? 'Setup · Relationships':'Setup · Details',player(state.turn)+'’s turn',rel ? 'Place a relationship between any open pair of neighbors.' : 'Attach one detail to each relationship. '+mix[state.players.length]);
   if (tv) return top;
-  const cards = state.hand.filter(c => c.pairs.length);
-  if (!active()) return top+'<p class="muted">Your available cards</p>'+cards.map(c=>'<p>'+esc(c.text)+'</p>').join('');
+  // Cards that lose their last open spot stay in view, greyed, so nobody's card vanishes while they read it.
+  const step = state.hand.filter(c => rel === (c.kind === 'Relationship'));
+  const cards = step.filter(c => c.pairs.length), blocked = step.filter(c => !c.pairs.length);
+  const greyed = blocked.map(c=>'<div class="card blocked"><small>'+esc(c.kind)+' · no open spot</small>'+esc(c.text)+'</div>').join('');
+  if (!active()) return top+'<p class="muted">Your cards for this step</p>'+cards.map(c=>'<p>'+esc(c.text)+'</p>').join('')+greyed;
   const choice = cards.find(c=>c.id === selected);
-  const buttons = cards.map(c=>'<button class="card" data-card="'+esc(c.id)+'"><small>'+esc(c.kind)+'</small>'+esc(c.text)+'</button>').join('');
+  const buttons = cards.map(c=>'<button class="card" data-card="'+esc(c.id)+'"><small>'+esc(c.kind)+'</small>'+esc(c.text)+'</button>').join('')+greyed;
   const pick = choice ? '<h2>Place between</h2>'+actions(...choice.pairs.map(edge => btn('place',pair(edge),{edge,card:choice.id}))) : '';
   return top+(choice ? '<div class="card"><small>'+esc(choice.kind)+'</small>'+esc(choice.text)+'</div>'+pick+btn('unselect','Choose a different card',{},'secondary') :
-    '<section class="panel"><h2>Your hand</h2>'+(buttons || '<p>You have no matching cards. Pass to the next player.</p>')+'</section>')+actions(btn('pass','Pass turn',{},'secondary'));
+    '<section class="panel"><h2>Your hand</h2>'+buttons+(cards.length ? '' : '<p>You have no card that fits an open spot. Pass to the next player.</p>')+'</section>')+actions(btn('pass','Pass turn',{},'secondary'));
 }
 function characters() {
   const all = state.players.every(p=>p.character);
   let editor = '';
   if (!tv) {
-    const names = [...new Set(state.hand.map(card=>card.backName).filter(Boolean))];
-    const suggestions = names.length ? '<div><p>Tap names from your leftover cards to combine them in order.</p>'+
-      actions(...names.map(name=>'<button type="button" class="secondary" data-back-name="'+esc(name)+'">'+esc(name)+'</button>'))+'</div>' : '';
+    // Group the names by the kind of card they came from. Many playsets put titles on Objects, first names on Needs and surnames on Relationships.
+    const groups = ['Object','Need','Location','Relationship'].map(kind=>[kind,[...new Set(state.hand.filter(c=>c.kind === kind).map(c=>c.backName).filter(Boolean))]]).filter(([,names])=>names.length);
+    const plural = {Object:'Objects',Need:'Needs',Location:'Locations',Relationship:'Relationships'};
+    const suggestions = groups.length ? '<div><p>Tap names from your leftover cards to combine them in order.</p>'+
+      groups.map(([kind,names])=>'<p class="muted names-from">From '+plural[kind]+'</p>'+actions(...names.map(name=>'<button type="button" class="secondary" data-back-name="'+esc(name)+'">'+esc(name)+'</button>'))).join('')+'</div>' : '';
     editor = form('name',nameField('Character name',state.players[state.seat].character)+suggestions+
       '<button type="button" class="secondary" data-back-name="">Clear name</button>','Save name');
   }
@@ -216,10 +226,29 @@ function intermission() {
     btn('finish',r === 1 ? 'Skip to Aftermath' : 'Go to Aftermath',{},'secondary')
   );
 }
+// Under Bad Plan rules a twist or the Act Two Need is picked in two taps: the card, then the pair it lands on.
+const pairButtons = (type,props) => '<h3>Which pair does it hit?</h3>'+actions(...state.edges.map((_,edge)=>btn(type,pair(edge),{...props,edge})))+btn('unaim','Choose a different card',{},'secondary');
 function tilt() {
-  return heading('Between acts','The Tilt','Pick one twist from the positive (blue) cards and one from the negative (red) cards for Act Two. Tied players choose together.')+
-    state.choices.map(o=>'<section class="panel"><h2>'+sign(o.sign)+' · '+esc(list(o.seats.map(player)))+' '+(o.seats.length > 1 ? 'choose':'chooses')+'</h2>'+(!tv && o.seats.includes(state.seat) ? o.cards.map(c=>btn('tilt',c.value+' · '+c.text,{sign:o.sign,card:c.id},'card')).join('') :
-      '<ul class="twists">'+o.cards.map(c=>'<li>'+esc(c.value+' · '+c.text)+'</li>').join('')+'</ul>')+'</section>').join('');
+  const s = state, bad = s.rules === 'badplan';
+  let html = heading('Between acts','The Tilt','Pick one twist from the positive (blue) cards and one from the negative (red) cards for Act Two. Tied players choose together.'+
+    (bad ? ' Under Bad Plan rules, each twist hits one pair, and the character closest to zero adds a Need for Act Two.' : ''));
+  html += s.choices.map(o=>{
+    const mine = !tv && o.seats.includes(s.seat);
+    const held = mine && aim?.type === 'tilt' && aim.sign === o.sign && o.cards.find(c=>c.id === aim.card);
+    const body = held ? '<div class="card"><small>'+sign(o.sign)+'</small>'+esc(held.text)+'</div>'+pairButtons('tilt',{sign:o.sign,card:held.id}) :
+      mine ? o.cards.map(c=>bad ? btn('aim',c.value+' · '+c.text,{kind:'tilt',sign:o.sign,card:c.id},'card') : btn('tilt',c.value+' · '+c.text,{sign:o.sign,card:c.id},'card')).join('') :
+      '<ul class="twists">'+o.cards.map(c=>'<li>'+esc(c.value+' · '+c.text)+'</li>').join('')+'</ul>';
+    return '<section class="panel"><h2>'+sign(o.sign)+' · '+esc(list(o.seats.map(player)))+' '+(o.seats.length > 1 ? 'choose':'chooses')+'</h2>'+body+'</section>';
+  }).join('');
+  const n = s.needChoice;
+  if (n) {
+    const mine = !tv && n.seats.includes(s.seat);
+    const held = mine && aim?.type === 'need' && n.cards.find(c=>c.id === aim.card);
+    const body = held ? '<div class="card"><small>Need</small>'+esc(held.text)+'</div>'+pairButtons('need',{card:held.id}) :
+      mine ? n.cards.map(c=>btn('aim',c.text,{kind:'need',card:c.id},'card')).join('') : '<ul class="twists">'+n.cards.map(c=>'<li>'+esc(c.text)+'</li>').join('')+'</ul>';
+    html += '<section class="panel"><h2>Act Two Need · '+esc(list(n.seats.map(player)))+' '+(n.seats.length > 1 ? 'choose':'chooses')+'</h2><p class="muted">Closest to zero, so most in trouble. Pick a leftover Need and the pair who now share it.</p>'+body+'</section>';
+  }
+  return html;
 }
 function judgment() {
   let html = heading('Aftermath · Judgment',player(state.turn)+'’s turn','You may give one facedown outcome to another character. Tell them why, or keep your cards. A stack that is mostly positive or mostly negative usually ends well. An even mix usually ends badly.',actor(state.turn));
@@ -262,7 +291,7 @@ function seatLinks() {
     actions(btn('copyRejoin','Copy link'),btn('seatDone','Done',{},'secondary'));
   return html+'</details>';
 }
-const sections = ['main','about','ticker','yours','tilt','table','foot','import','seats'];
+const sections = ['main','tilt','about','ticker','yours','table','foot','import','seats'];
 const painted = {};
 const keyOf = el => !el || !app.contains(el) ? '' : el.id ? '#'+el.id : el.dataset.command ? 'c'+el.dataset.command : el.dataset.card ? 'k'+el.dataset.card :
   'backName' in el.dataset ? 'b'+el.dataset.backName : el.name ? 'n'+el.name : el.tagName === 'SUMMARY' ? 's'+el.parentElement.id : el.type === 'submit' ? 'f'+el.form?.dataset.type : '';
@@ -336,8 +365,12 @@ function render() {
     // The endings already fill the page, so the Aftermath leaves the line to the live region.
     if (latest && !['lobby','epilogue'].includes(phase)) html.ticker = '<p class="ticker"><span class="sr">Latest: </span>'+esc(latest.text)+'</p>';
     if (!tv && s.seat >= 0 && s.edges.length) html.yours = yours();
-    if (tv && s.about?.length) html.about = '<section class="panel about"><h2>About '+esc(s.playset)+'</h2>'+s.about.map(p=>'<p>'+esc(p)+'</p>').join('')+'</section>';
-    if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+'</p>').join('')+'</section>';
+    if (tv && (s.about?.length || s.engineAbout?.length || s.limits)) html.about = '<section class="panel about">'+
+      (s.limits ? '<p class="limits"><strong>Limits:</strong> '+esc(s.limits)+'</p>':'')+
+      (s.about?.length ? '<h2>About '+esc(s.playset)+'</h2>'+s.about.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+
+      (s.engineAbout?.length ? '<h2>About '+esc(s.engineName)+'</h2>'+s.engineAbout.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+'</section>';
+    if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+(c.edge !== undefined ? ' <span class="muted">('+esc(pair(c.edge))+')</span>':'')+'</p>').join('')+
+      (s.extraNeed ? '<p>Act Two Need · '+esc(s.extraNeed.text)+' <span class="muted">('+esc(pair(s.extraNeed.edge))+')</span></p>':'')+'</section>';
     if (s.edges.length) html.table = board();
     if (!tv && s.seat >= 0) html.foot = '<div class="foot">'+
       (director() && s.undo ? '<details><summary>Host tools</summary><p>Rewind the last recorded step:</p><p class="muted">'+esc(s.undo)+'</p>'+btn('undo','Undo this step',{},'secondary')+'</details>':'')+
@@ -383,6 +416,8 @@ async function copyText(text,field) {
 async function command(a) {
   if (busy) return;
   if (a.type === 'unselect') {selected=null; render(); return;}
+  if (a.type === 'aim') {aim={type:a.kind,sign:a.sign,card:a.card}; render(); return;}
+  if (a.type === 'unaim') {aim=null; render(); return;}
   if (a.type === 'seatDone') {rejoin=null; render(); return;}
   busy=true; error.textContent='';
   try {
@@ -408,7 +443,7 @@ async function command(a) {
       const joined = await request('join',a);
       localStorage.setItem(storageKey,joined.token);
     } else await request('act',{...a,rev:state.rev,round:state.round,turn:state.turn});
-    selected=null;
+    selected=null; aim=null;
   } catch(e) { note(''); error.textContent=e.message; }
   finally {
     busy=false;

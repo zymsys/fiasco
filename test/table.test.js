@@ -30,7 +30,7 @@ test('phones join and play through requests, and each sees only its own hand', a
   const {tables} = host();
   const {id,tokens} = await seated(tables);
   const rev = tables.viewFor(id,tokens[0]).rev;
-  const result = tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Studio Engine',rev}});
+  const result = tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rev}});
   assert.equal(result.changed,true);
   assert.equal(tables.viewFor(id,tokens[1]).seat,1);
   assert.ok(tables.viewFor(id,tokens[1]).hand.length > 0);
@@ -50,7 +50,7 @@ test('a rejoin code works once, expires after 15 minutes, and signs the old devi
   const {tables,advance} = host();
   const {id,tokens} = await seated(tables);
   assert.throws(() => tables.hostSeatCode(id,1),/seated player/);
-  tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Studio Engine',rev:tables.viewFor(id,'').rev}});
+  tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rev:tables.viewFor(id,'').rev}});
   const {name,code} = tables.hostSeatCode(id,1);
   assert.equal(name,'Seat 1');
   const fresh = tables.request(id,{route:'claim',action:{code}}).reply.token;

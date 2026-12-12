@@ -21,7 +21,7 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
   test(n+' seats play rounds '+rounds.join(', ')+' and the epilogue', () => {
     const g = newRoom();
     for (let i=0;i<n;i++) addPlayer(g,'Seat '+i);
-    act(g,0,{type:'start',playset:'Last Broadcast',engine:'Studio Engine'});
+    act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
     assert.equal(g.players.flatMap(p=>p.hand).length,library.sets.get('Last Broadcast').cards.length);
     assert.equal(view(g,-1).hand,undefined);
     let steps = 0;
@@ -87,11 +87,11 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
   });
 }
 
-function table(n, upTo = 'scene') {
+function table(n, upTo = 'scene', rules) {
   const g = newRoom();
   for (let i=0;i<n;i++) addPlayer(g,'Seat '+i);
   if (upTo === 'lobby') return g;
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Studio Engine'});
+  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rules,limits:'No jokes about pets.'});
   while (['relationships','details'].includes(g.phase)) {
     const card = view(g,g.turn).hand.find(c=>c.pairs.length);
     act(g,g.turn,card ? {type:'place',card:card.id,edge:card.pairs[0]}:{type:'pass'});
@@ -159,7 +159,7 @@ test('the host can rewind mistaken steps, even during a pause, without changing 
 test('rewinding the deal returns everyone to the lobby with empty hands', () => {
   const g = table(3,'lobby');
   assert.throws(()=>act(g,0,{type:'undo'}),/nothing to undo/);
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Studio Engine'});
+  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
   act(g,0,{type:'undo'});
   assert.equal(g.phase,'lobby');
   assert.ok(g.players.every(p=>!p.hand.length));
@@ -181,7 +181,7 @@ test('the host arranges the lobby circle and anyone can leave before the deal', 
   act(g,0,{type:'remove',who:1});
   assert.deepEqual(names(),['Seat 0','Seat 1']);
   addPlayer(g,'Seat 2');
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Studio Engine'});
+  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
   assert.throws(()=>act(g,0,{type:'remove',who:1}),/already changed/);
 });
 
@@ -215,7 +215,7 @@ test('the playset description is shown while the table is set up, then put away'
   library.sets.set('Described',{...deck,name:'Described',description:['A station on its final night.']});
   try {
     assert.deepEqual(view(g,-1).about,[]);
-    act(g,0,{type:'start',playset:'Described',engine:'Studio Engine'});
+    act(g,0,{type:'start',playset:'Described',engine:'Bad Plan Engine'});
     assert.deepEqual(view(g,-1).about,['A station on its final night.']);
     while (['relationships','details'].includes(g.phase)) {
       const card = view(g,g.turn).hand.find(c=>c.pairs.length);
@@ -226,4 +226,88 @@ test('the playset description is shown while the table is set up, then put away'
     act(g,0,{type:'scenes'});
     assert.deepEqual(view(g,-1).about,[]);
   } finally { library.sets.delete('Described'); }
+});
+
+// Each player Resolves their own scene, alternating positive and negative, so both Tilt piles have cards.
+function playRound(g) {
+  for (let i=0;i<g.players.length;i++) {
+    act(g,i,{type:'mode',mode:'Resolve'});
+    act(g,i,{type:'outcome',sign:i%2 ? 'negative':'positive'});
+    act(g,i,{type:'cut'});
+  }
+}
+
+test('every player can borrow a Kicker for their first scene, but not later', () => {
+  const g = table(3);
+  act(g,0,{type:'mode',mode:'Resolve'});
+  act(g,0,{type:'outcome',sign:'positive'});
+  assert.deepEqual(view(g,1).kickers,[]);
+  act(g,0,{type:'cut'});
+  assert.deepEqual(view(g,1).kickers,library.sets.get('Last Broadcast').kickers);
+  act(g,1,{type:'mode',mode:'Resolve'});
+  act(g,1,{type:'outcome',sign:'positive'});
+  act(g,1,{type:'cut'});
+  act(g,2,{type:'mode',mode:'Resolve'});
+  act(g,2,{type:'outcome',sign:'negative'});
+  act(g,2,{type:'cut'});
+  act(g,0,{type:'continue'});
+  assert.deepEqual(view(g,0).kickers,[]);
+});
+
+test('a bigger total never gets a worse ending than a smaller one', () => {
+  const g = table(4);
+  const card = (sign,value) => ({sign,value,text:'',id:sign+value+Math.random()});
+  g.players[0].outcomes = [card('positive',5),card('positive',1)];
+  g.players[3].outcomes = [card('positive',5),card('positive',2)];
+  g.phase = 'judgment'; g.turn = 0;
+  for (let i=0;i<4;i++) act(g,i,{type:'judge'});
+  const ranks = Object.fromEntries(g.endings.map(e=>[e.seat,e.rank]));
+  assert.ok(ranks[3] > ranks[0]);
+  assert.equal(g.endings[0].seat,3);
+});
+
+test('classic rules ignore Bad Plan options and keep the Tilt as printed', () => {
+  const g = table(3);
+  assert.equal(view(g,-1).rules,'classic');
+  assert.equal(view(g,-1).limits,'');
+  assert.deepEqual(view(g,-1).about,[]);
+  playRound(g);
+  act(g,0,{type:'skipToTilt'});
+  assert.equal(view(g,-1).needChoice,null);
+  for (const o of view(g,-1).choices) act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id});
+  assert.equal(g.phase,'scene');
+  assert.ok(g.tilt.every(c=>!('edge' in c)));
+});
+
+test('Bad Plan rules aim each twist at a pair and add a Need for Act Two', () => {
+  const g = table(3,'scene','badplan');
+  const tv = view(g,-1);
+  assert.equal(tv.rules,'badplan');
+  assert.equal(tv.limits,'No jokes about pets.');
+  assert.ok(tv.about.length);
+  playRound(g);
+  act(g,0,{type:'skipToTilt'});
+  const need = view(g,-1).needChoice;
+  assert.ok(need.cards.length > 0 && need.cards.length <= 3);
+  assert.ok(need.cards.every(c=>c.kind === 'Need'));
+  // Totals are +1..5, -1..5 and +1..5: whoever is closest to zero chooses.
+  const least = Math.min(...g.players.map(p=>Math.abs(p.outcomes.reduce((v,c)=>v+(c.sign==='positive'?c.value:-c.value),0))));
+  assert.ok(need.seats.length >= 1 && need.seats.every(s=>Math.abs(g.players[s].outcomes.reduce((v,c)=>v+(c.sign==='positive'?c.value:-c.value),0)) === least));
+  for (const o of view(g,-1).choices) {
+    assert.throws(()=>act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id}),/pair/);
+    act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id,edge:1});
+  }
+  assert.equal(g.phase,'tilt');
+  assert.ok(g.tilt.every(c=>c.edge === 1));
+  const other = [0,1,2].find(s=>!need.seats.includes(s));
+  if (other !== undefined) assert.throws(()=>act(g,other,{type:'need',card:need.cards[0].id,edge:2}),/closest to zero/);
+  act(g,need.seats[0],{type:'need',card:need.cards[0].id,edge:2});
+  assert.equal(g.phase,'scene');
+  assert.equal(view(g,-1).extraNeed.edge,2);
+  assert.equal(view(g,-1).extraNeed.text,need.cards[0].text);
+  assert.ok(g.players.every(p=>!p.hand.some(c=>c.id===need.cards[0].id)));
+  assert.match(g.events.at(-1).text,/Act Two begins/);
+  act(g,0,{type:'undo'});
+  assert.equal(g.phase,'tilt');
+  assert.equal(view(g,-1).extraNeed,null);
 });

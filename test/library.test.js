@@ -24,14 +24,14 @@ test('an import cannot replace a built-in deck', () => {
   assert.equal(library.sets.get('Last Broadcast').cards[0].text.startsWith('Former co-hosts'),true);
 });
 test('reject incomplete engines and unknown playset sections',()=>{
-  assert.throws(()=>parseDeck(readFileSync('decks/studio-engine.md','utf8').replace('- 0 |','- 1 |')),/zero/);
+  assert.throws(()=>parseDeck(readFileSync('decks/bad-plan-engine.md','utf8').replace('- 0 |','- 1 |')),/zero/);
   assert.throws(()=>parseDeck('# Example\n## Places\n- Somewhere'),/Unknown section/);
 });
 test('a playset may suggest Kickers, but an Engine may not', () => {
   const plain = lastBroadcast.replace(/\n## Kickers\n[\s\S]*$/,'');
   assert.equal(parseDeck(lastBroadcast).kickers.length,4);
   assert.equal('kickers' in parseDeck(plain),false);
-  assert.throws(()=>parseDeck(readFileSync('decks/studio-engine.md','utf8')+'\n## Kickers\n- An opening\n'),/Expected sections/);
+  assert.throws(()=>parseDeck(readFileSync('decks/bad-plan-engine.md','utf8')+'\n## Kickers\n- An opening\n'),/Expected sections/);
 });
 test('paragraphs before the first section describe the deck', () => {
   const plain = lastBroadcast.replace(/^A small radio station.*\n/m,'');

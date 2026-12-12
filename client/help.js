@@ -5,14 +5,15 @@ const code = text => '<pre><code>'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;
 const titleOf = markdown => markdown.match(/^# (.+)$/m)[1];
 
 export function helpPage() {
-  const templates = builtInDecks.map((markdown,i) =>
-    '<a class="download" download="'+titleOf(markdown).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.md" data-template="'+i+'" href="#">Download '+titleOf(markdown)+'</a>').join('');
+  // Two templates are enough to copy: one playset and the Engine.
+  const templates = builtInDecks.map((markdown,i) => ['Last Broadcast','Bad Plan Engine'].includes(titleOf(markdown)) &&
+    '<a class="download" download="'+titleOf(markdown).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.md" data-template="'+i+'" href="#">Download '+titleOf(markdown)+'</a>').filter(Boolean).join('');
   return `
 <p class="stage">Help</p><h1 tabindex="-1">How to play Bad Plan</h1>
 <p class="lead">Bad Plan runs a game of <cite>Fiasco</cite> for 3–5 people: one shared screen for the table, such as a laptop or a TV, and a private hand on each player’s phone.</p>
 <nav class="panel" aria-label="Help sections"><ul class="twists">
 <li><a href="#help/start">Start a game</a></li><li><a href="#help/discord">Play over Discord</a></li><li><a href="#help/play">During the game</a></li>
-<li><a href="#help/decks">Import and write decks</a></li><li><a href="#help/playset">Playset format</a></li><li><a href="#help/engine">Engine format</a></li>
+<li><a href="#help/rules">Bad Plan rules</a></li><li><a href="#help/decks">Import and write decks</a></li><li><a href="#help/playset">Playset format</a></li><li><a href="#help/engine">Engine format</a></li>
 <li><a href="#help/privacy">Where your game lives</a></li><li><a href="#help/trouble">Troubleshooting</a></li></ul></nav>
 
 <section class="panel" id="start"><h2>Start a game</h2>
@@ -20,7 +21,8 @@ export function helpPage() {
 <li>Pick a computer everyone can see: a laptop in the middle of the table, or a computer connected to the TV. Open this site there and choose <strong>Start a new table</strong>. This window is the <strong>shared screen</strong>. Choose <strong>Full screen</strong> and keep it open: it runs the game.</li>
 <li>Everyone scans the code on the shared screen with their phone and enters a name. <strong>The first player to join is the host player</strong>: their phone gets the controls for seating, dealing, and starting scenes. The shared screen never holds a hand, so the host joins from a phone too.</li>
 <li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Before dealing, the host player can move people earlier or later in the circle.</li>
-<li>The host player chooses a playset and an Engine and taps <strong>Deal cards</strong>. For a first game, use <strong>Last Broadcast</strong> and <strong>Studio Engine</strong>, which come with the app.</li>
+<li>The host player chooses a playset and an Engine and taps <strong>Deal cards</strong>. The app comes with eighteen original playsets and the <strong>Bad Plan Engine</strong>, so you can play without buying anything.</li>
+<li>Choose the rules. <strong>Classic</strong> plays the card edition as printed. <strong>Bad Plan</strong> adds three changes, described under <a href="#help/rules">Bad Plan rules</a>.</li>
 </ol>
 <p>Unfinished tables are listed when you open the site again on the same computer and browser.</p></section>
 
@@ -31,6 +33,7 @@ export function helpPage() {
 <section class="panel" id="play"><h2>During the game</h2>
 <ul>
 <li><strong>Setup.</strong> On your turn, place a relationship from your hand between two neighbors, or pass. Then attach a Need, Object, or Location to each pair. Name your character by typing, or tap names from your leftover cards.</li>
+<li><strong>Kickers.</strong> If the playset has Kickers, everyone can borrow one to start their first scene.</li>
 <li><strong>Scenes.</strong> Choose <strong>Establish</strong> to set the scene while the others decide how it ends, or <strong>Resolve</strong> to let them set it while you choose. When everyone agrees, an outcome is drawn. Play it out, then tap <strong>Cut!</strong></li>
 <li><strong>Length.</strong> A standard game is four rounds, with the Tilt after round two. The host player can skip ahead to the Tilt after round one, or go to the Aftermath after any round.</li>
 <li><strong>Aftermath.</strong> Each player may give away one facedown outcome, then everyone reveals their ending in turn. The credits offer a story recap to paste into your group chat.</li>
@@ -38,12 +41,20 @@ export function helpPage() {
 <li><strong>Lost a phone?</strong> On the shared screen, open <strong>Help a player rejoin</strong> and choose the player. The code or copied link works once, for 15 minutes, and signs the old device out.</li>
 </ul></section>
 
+<section class="panel" id="rules"><h2>Bad Plan rules</h2>
+<p>The host player can choose Bad Plan rules before the deal. They change three things, aimed at problems players often report with the classic game:</p>
+<ul>
+<li><strong>Limits stay on screen.</strong> Type anything the table wants to keep out of the story, such as romance or jokes about pets. The shared screen shows it, and the playset’s description, for the whole game.</li>
+<li><strong>Each twist hits a pair.</strong> At the Tilt, whoever picks a twist also picks the pair of characters it lands on, so Act Two starts with trouble for someone in particular.</li>
+<li><strong>A Need for Act Two.</strong> At the Tilt, the character whose total is closest to zero, the one in the most trouble, picks one of three leftover Needs and attaches it to any pair. Act Two always has something new to chase.</li>
+</ul></section>
+
 <section class="panel" id="decks"><h2>Import and write decks</h2>
 <p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the lobby on the shared screen and choose the files. They appear in the host player’s deck pickers before the deal.</p>
 <p><strong>Purchased decks.</strong> Import the print-and-play card PDFs from the 2019 boxed edition of <cite>Fiasco</cite>, one file per deck. The rulebook, board, reference cards, and tuckboxes aren’t decks.</p>
 <p><strong>Your own decks</strong> are plain text files in Markdown, ending in <code>.md</code>. Write them in any text editor, such as TextEdit in plain-text mode or Notepad. The easiest start is a copy of a built-in deck:</p>
 <div class="actions">${templates}</div>
-<p>Change the title on the first line, replace the cards, and import the file. Importing a deck with the same title again replaces the earlier version, so keep your file to make changes later. The two built-in titles are reserved.</p></section>
+<p>Change the title on the first line, replace the cards, and import the file. Importing a deck with the same title again replaces the earlier version, so keep your file to make changes later. The titles of built-in decks are reserved.</p></section>
 
 <section class="panel" id="playset"><h2>Playset format</h2>
 <p>A playset starts with its title after <code>#</code>, then four sections. Each card is one line starting with <code>- </code>. Blank lines don’t matter, and the sections can be in any order. This example is shortened: a real playset needs the minimum below.</p>
@@ -72,29 +83,32 @@ A small radio station on its final night. Everyone wants the last word.
 <li><strong>Minimum size:</strong> 5 Relationships, 2 Needs, 1 Object, 1 Location, and at least 3 Objects and Locations together. That is enough for 5 players, but more cards make better choices: the official playsets have 18, 13, 9, and 9. The whole playset is shuffled and dealt evenly to the players.</li>
 <li><strong>Description (optional):</strong> plain paragraphs between the title and the first section introduce the playset. The shared screen shows them while the table is being set up, so someone can read them aloud. Separate paragraphs with a blank line.</li>
 <li><strong>Names (optional):</strong> an indented <code>Name:</code> line under a card gives players a suggestion when they name their characters. Players see the names on their own leftover cards.</li>
-<li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them while the first scene is being set.</li>
+<li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them to each player while their first scene is being set.</li>
 </ul></section>
 
 <section class="panel" id="engine"><h2>Engine format</h2>
 <p>An Engine has four sections. Each card is a number, a <code>|</code>, and the card’s text. This example is shortened too.</p>
-${code(`# Studio Engine
+${code(`# Bad Plan Engine
+
+Works with any playset.
 
 ## Positive outcomes
-- 1 | Someone puts your name on the guest list twice.
-- 5 | The invitation includes both of your dates.
+- 1 | Someone offers to help, and they are far too good at it.
+- 5 | A way out appears, with room for exactly one person.
 
 ## Negative outcomes
-- 3 | The receipt has your signature on it.
+- 3 | The deadline moves up, and not everyone has heard.
 
 ## Positive aftermath
-- 0 | Everyone remembers your name for exactly the wrong reason.
-- 12 | You get what you asked for. Who gets a spare key?
+- 0 | You lose everything, quietly. Who notices first?
+- 11 | Luck carries you all the way out. Who do you owe?
 
 ## Negative aftermath
-- 0 | Your side of the story becomes a punch line.
-- 12 | Your departure makes you a local legend.`)}
+- 0 | You go down fighting the wrong thing.
+- 11 | You get away with all of it. Years later, who still suspects?`)}
 <ul>
-<li><strong>Outcomes:</strong> at least 10 cards in each outcome section, each worth 1 to 5. Each scene draws one, and the values add up to a player’s total.</li>
+<li><strong>Description (optional):</strong> paragraphs after the title. The shared screen shows them during setup.</li>
+<li><strong>Outcomes:</strong> at least 10 cards in each outcome section, each worth 1 to 5. Each scene draws one, and the values add up to a player’s total. The text is the twist offered at the Tilt, so write it as a complication for Act Two. A five-player game uses ten cards of each color, so twenty gives each game different twists.</li>
 <li><strong>Aftermath:</strong> the number is the smallest total that earns the ending. Each section needs a <code>0</code> card, and no two cards in a section may share a number. A player with a positive total gets the best positive ending their total reaches, and likewise for negative. In either color, a bigger number is a better ending.</li>
 </ul></section>
 

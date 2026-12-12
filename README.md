@@ -2,7 +2,7 @@
 
 Play the card edition of *Fiasco* with **3–5 people**, on the couch or over Discord. One shared screen, such as a laptop in the middle of the table or a computer connected to the TV, shows the cast, relationships, and whose turn it is. Each player opens a private hand on their phone or in a browser tab. During a scene, you can put the phones down and act it out.
 
-Bad Plan is an unofficial companion for *Fiasco* by Jason Morningstar and Bully Pulpit Games. It is not affiliated with or endorsed by them. Two original decks come with the app, so you can try a complete game before importing anything. To play with official cards, import the print-and-play PDFs you bought.
+Bad Plan is an unofficial companion for *Fiasco* by Jason Morningstar and Bully Pulpit Games. It is not affiliated with or endorsed by them. Eighteen original playsets and an original Engine come with the app, so you can play complete games without buying anything. To play with official cards, import the print-and-play PDFs you bought.
 
 ## How it works
 
@@ -19,7 +19,7 @@ The site's [help page](https://badplan.vicmetcalfe.com/#help) covers the same st
 
 1. On a computer everyone can see, open the site and choose **Start a new table**. This window is the shared screen: choose **Full screen** and keep it open. Unfinished tables are listed when you return, so you can pick one up later in the same browser.
 2. Invite the group using the couch or Discord instructions below. **The first player to join gets the host controls for seating, dealing, and starting scenes.** If that's you, join first from your phone. The shared screen itself never holds a hand.
-3. Once everyone is seated, choose **Last Broadcast** as the playset and **Studio Engine** as the Engine, then tap **Deal cards** on your phone. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings.
+3. Once everyone is seated, choose a playset, the Engine and the rules, then tap **Deal cards** on your phone. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings. The built-in **Bad Plan Engine** is the default. **Classic** rules play the card edition as printed; **Bad Plan** rules are described below.
 
 ### On the couch
 
@@ -36,16 +36,25 @@ Keep the shared screen open: it is the game. If you want the group to see it in 
 ## What happens after the deal?
 
 - **Build the cast.** On your turn, select a Relationship from your hand and an open pair of neighbors, or pass. Once the circle is complete, attach a Need, Object, or Location to each pair. When naming your character, type a name or tap names from your leftover cards in the order you want. Edit the result or tap **Clear name** to start over, then tap **Save name**. Once everyone has a name, the host taps **Start scenes**.
+- **Borrow a Kicker.** If the playset has Kickers, each player sees them while setting up their first scene.
 - **Play a scene.** If you **Establish**, you set the scene and the other players decide its outcome together. Each of them chooses positive or negative, and the app names who still has to choose. Nothing is drawn until they all agree. If they are split, the app shows who chose what so they can talk it over, and anyone can give way by changing their choice. If you **Resolve**, the others set the scene and you choose the outcome. Once an outcome is drawn, play out the ending and tap **Cut! End the scene**.
 - **Choose the length.** One round gives every player one scene. For a standard game, play four rounds, choose the Tilt between rounds two and three, and go to the Aftermath after round four. To shorten Act One, choose **Skip to the Tilt** after round one. Act Two then starts at round three. The host can go to the Aftermath after any complete round or keep playing extra rounds after round four. Extra rounds replenish the outcome piles when both run out.
 - **Tell the endings.** During Judgment, each player may give a facedown outcome to someone else. The app calculates the Aftermath and seals each ending. Totals are named as on the Aftermath cards: blue for positive, red for negative. In either color, a bigger number is a better ending. In order, tap **Reveal my ending** and tell the group what becomes of your character. The host player can reveal an ending for someone whose phone is out of reach. When the last one is told, the credits offer a **Story recap to share** that you can copy into your group chat.
+
+### Bad Plan rules
+
+The host can choose these before the deal. Each answers a common complaint about the classic game:
+
+- **Limits stay on screen.** The host can type what the table wants kept out of the story. The shared screen shows it, with the playset's description, all game.
+- **Each twist hits a pair.** At the Tilt, whoever picks a twist also picks the pair of characters it lands on.
+- **A Need for Act Two.** At the Tilt, the character whose total is closest to zero picks one of three leftover Needs and attaches it to any pair, so Act Two always has something new to chase.
 
 Anyone can tap **Let’s Not** to pause and revise a scene. The app doesn’t say who called it. If a mistaken tap needs taking back, the host player opens **Host tools** and chooses **Undo this step**. It rewinds the last recorded step, up to ten in a row, and works during a pause.
 
 <details>
 <summary>How does the app handle ties and exhausted cards?</summary>
 
-At the Tilt, players tied for the strongest positive total choose the positive twist together, and likewise for the negative one. If nobody has a net total on that side, everyone can choose from its drawn cards. If none were drawn, the app skips that side. At the Aftermath, if all eligible positive or negative endings have been taken, the app reuses zero.
+At the Tilt, players tied for the strongest positive total choose the positive twist together, and likewise for the negative one. If nobody has a net total on that side, everyone can choose from its drawn cards. If none were drawn, the app skips that side. At the Aftermath, the biggest totals claim their endings first, so a higher total never gets a worse ending. If all eligible positive or negative endings have been taken, the app reuses zero.
 
 </details>
 
@@ -55,7 +64,7 @@ In the lobby on the shared screen, expand **Import decks** and select one or mor
 
 **Purchased PDFs.** The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia, and the Fiasco Engine. Select the card PDFs themselves. The rulebook, board, reference sheets, and tuckboxes use different layouts.
 
-**Original playsets.** Copy [Last Broadcast](decks/last-broadcast.md), give it a new `#` title, and write one bullet per card under the four card headings in the example. Paragraphs between the title and the first section are an optional description, which the shared screen shows during setup. The `## Kickers` section is optional: each bullet suggests an opening scene, and the app offers them while the first scene is being set. Include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Here's one card:
+**Original playsets.** Copy [Last Broadcast](decks/last-broadcast.md), give it a new `#` title, and write one bullet per card under the four card headings in the example. Paragraphs between the title and the first section are an optional description, which the shared screen shows during setup. The `## Kickers` section is optional: each bullet suggests an opening scene, and the app offers them to each player while their first scene is being set. Include at least five Relationships, two Needs, one Object, one Location, and one additional Object or Location. Here's one card:
 
 ```md
 ## Relationships
@@ -65,7 +74,7 @@ In the lobby on the shared screen, expand **Import decks** and select one or mor
 
 The indented `Name:` line is optional. PDF imports read it from the card back, along with the playset's Kickers.
 
-Import the finished `.md` file from the lobby or send it to another host. For a custom Engine, copy [Studio Engine](decks/studio-engine.md). Each positive and negative outcome section needs at least ten cards using `- value | prompt`, with values from 1 to 5. Each aftermath section uses `- minimum | ending`, with distinct thresholds including zero. Importing a deck with the same title again replaces the earlier import. The built-in titles are reserved.
+Import the finished `.md` file from the lobby or send it to another host. For a custom Engine, copy [Bad Plan Engine](decks/bad-plan-engine.md). Each positive and negative outcome section needs at least ten cards using `- value | prompt`, with values from 1 to 5. Each aftermath section uses `- minimum | ending`, with distinct thresholds including zero. Importing a deck with the same title again replaces the earlier import. The built-in titles are reserved.
 
 ## Play offline on your own network
 
@@ -99,4 +108,4 @@ The site appears at `https://bad-plan.<your-subdomain>.workers.dev`. To try the 
 
 ## Sharing the repository
 
-The sample decks in `decks/` are original, and only they are built into the app. Git ignores purchased PDFs, the build output in `dist/`, and the `.local/` folder used by earlier versions. Before publishing changes, check the file list with `git status --short --untracked-files=all`.
+The decks in `decks/` are original, and only they are built into the app. Git ignores purchased PDFs, the build output in `dist/`, and the `.local/` folder used by earlier versions. Before publishing changes, check the file list with `git status --short --untracked-files=all`.

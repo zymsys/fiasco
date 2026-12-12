@@ -29,3 +29,4 @@ html.tv .table [data-n="5"] .bond{width:27%;font-size:.82em}html.tv .table .back
 footer{width:min(90%,1340px);margin:auto;padding:1.5rem 0 2rem;border-top:1px solid #515972}footer p{font-size:.9rem;color:var(--muted);margin:0}.playing footer{display:none}
 .help pre{background:#0f1428;border:1px solid #505871;border-radius:7px;padding:1rem;overflow-x:auto;max-width:48rem}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}.help ol,.help ul{padding-left:1.3rem}.help li{margin-bottom:.45rem;max-width:48rem}.help section p{max-width:48rem}a.download{display:inline-block;padding:.65em .95em;border:1px solid #8790a7;border-radius:7px;color:var(--paper);text-decoration:none;font-weight:750}
 @media (min-width:700px){.help nav ul{columns:2;max-width:40rem}}
+.card.blocked{opacity:.5}.names-from{margin:.6rem 0 0;font-size:.95rem}.bond small.twist{color:var(--gold)}.limits{border-left:3px solid #ffb3b0;padding:.2rem .85rem}

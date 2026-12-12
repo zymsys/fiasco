@@ -11,9 +11,12 @@ export function randomHex(bytes) {
   return [...crypto.getRandomValues(new Uint8Array(bytes))].map(b => b.toString(16).padStart(2,'0')).join('');
 }
 const randomUUID = () => randomHex(16);
-const defaultEngine = () => library.engines.has('Fiasco Engine') ? 'Fiasco Engine' : 'Studio Engine';
+const defaultEngine = () => 'Bad Plan Engine';
 const roomEngine = g => g.engineDeck || library.engines.get(defaultEngine());
 const signs = ['positive', 'negative'];
+// Classic plays the card edition as printed. Bad Plan rules aim each Tilt at a pair, add a Need for Act Two, and keep the table's limits on screen.
+const ruleSets = ['classic', 'badplan'];
+const badPlan = g => g.rules === 'badplan';
 export function check(ok, message) { if (!ok) throw new Error(message); }
 function shuffle(cards) {
   const copy = [...cards];
@@ -54,7 +57,7 @@ const duo = (g, edge) => cast(g,edge)+' and '+cast(g,(edge+1)%g.players.length);
 const actName = g => g.round > 2 ? 'Act Two' : 'Act One';
 const revealed = g => g.shown ?? g.endings?.length ?? 0;
 export const finished = g => g.phase === 'epilogue' && revealed(g) >= g.endings.length;
-const undoable = ['start','place','pass','scenes','mode','outcome','cut','skipToTilt','continue','tilt','finish','judge','reveal'];
+const undoable = ['start','place','pass','scenes','mode','outcome','cut','skipToTilt','continue','tilt','need','finish','judge','reveal'];
 function snapshot(g) {
   const {undo, engineDeck, events, ...rest} = g;
   return structuredClone(rest);
@@ -106,8 +109,9 @@ function draw(g, sign) {
 }
 function selectEndings(g) {
   const remaining = [...roomEngine(g).aftermath];
-  g.endings = g.players.map((p,seat) => {
-    const score = total(p);
+  // The biggest totals, positive or negative, claim their endings first, so a higher total never gets a worse ending.
+  const order = g.players.map((p,seat) => ({seat,score:total(p)})).sort((a,b) => Math.abs(b.score)-Math.abs(a.score) || a.seat-b.seat);
+  g.endings = order.map(({seat,score}) => {
     const sign = score >= 0 ? 'positive' : 'negative';
     let pool = remaining.filter(c => c.sign === sign && c.min <= Math.abs(score));
     // A zero can use either zero card. If all lower cards are used, reuse zero.
@@ -123,6 +127,20 @@ function tiltOptions(g, sign) {
   const best = Math.max(...scores);
   return {cards, seats:scores.flatMap((v,i) => v === best || best <= 0 ? [i] : [])};
 }
+// Under Bad Plan rules, the character in the most trouble, whose total is closest to zero, adds one of three leftover Needs for Act Two.
+function needOptions(g) {
+  const scores = g.players.map(p => Math.abs(total(p)));
+  const least = Math.min(...scores);
+  return {cards:g.needOffer ?? [], seats:scores.flatMap((v,i) => v === least ? [i] : [])};
+}
+function offerNeeds(g) {
+  if (!badPlan(g) || g.needOffer) return;
+  g.needOffer = shuffle(g.players.flatMap(p => p.hand.filter(c => c.kind === 'Need'))).slice(0,3);
+}
+const tiltDone = g => signs.every(sign => g.tilt.some(c => c.sign === sign) || !tiltOptions(g,sign).cards.length) &&
+  (!badPlan(g) || g.extraNeed || !needOptions(g).cards.length);
+const startActTwo = g => { g.phase = 'scene'; return ' Act Two begins with '+cast(g,g.turn)+'.'; };
+const validEdge = (g, edge) => Number.isInteger(edge) && !!g.edges[edge];
 export function act(g, seat, a) {
   const p = g.players[seat];
   check(p,'Join the table first.');
@@ -156,6 +174,10 @@ export function act(g, seat, a) {
       phase('lobby'); captain();
       check(g.players.length >= 3 && library.sets.has(a.playset),'Choose a playset and seat 3–5 players.');
       g.playset = a.playset;
+      g.rules = ruleSets.includes(a.rules) ? a.rules : 'classic';
+      const limits = typeof a.limits === 'string' ? a.limits.trim() : '';
+      check(limits.length <= 200,'Keep the limits under 200 characters.');
+      if (badPlan(g) && limits) g.limits = limits;
       const engine = library.engines.get(a.engine ?? defaultEngine());
       check(engine,'Choose an installed Engine deck.');
       g.engineDeck = engine;
@@ -217,22 +239,35 @@ export function act(g, seat, a) {
     case 'skipToTilt':
       phase('break'); captain();
       check(g.round === 1, 'Round 2 can only be skipped after round 1.');
-      g.round = 3; g.phase = 'tilt';
+      g.round = 3; g.phase = 'tilt'; offerNeeds(g);
       label = say(g, 'Act One is over. Time for the Tilt.'); break;
     case 'continue':
       phase('break'); captain();
       g.round++;
       if (g.round > 4 && !g.piles.positive.length && !g.piles.negative.length) stock(g,g.players.length);
       g.phase = g.round === 3 ? 'tilt':'scene';
+      if (g.phase === 'tilt') offerNeeds(g);
       label = say(g, g.phase === 'tilt' ? 'Act One is over. Time for the Tilt.' : actName(g)+' continues with '+cast(g,0)+'.'); break;
     case 'tilt': {
       phase('tilt'); check(signs.includes(a.sign) && !g.tilt.some(c => c.sign === a.sign),'Choose an open Tilt.');
       const {cards,seats} = tiltOptions(g,a.sign);
       const card = cards.find(c => c.id === a.card);
       check(seats.includes(seat) && card,'One of the indicated players must choose a revealed card.');
-      g.tilt.push(card);
-      if (signs.every(sign => g.tilt.some(c => c.sign === sign) || !tiltOptions(g,sign).cards.length)) g.phase = 'scene';
-      label = say(g, cast(g,seat)+' chose a Tilt: “'+card.text+'”.'+(g.phase === 'scene' ? ' Act Two begins with '+cast(g,g.turn)+'.' : ''));
+      if (badPlan(g)) check(validEdge(g,a.edge),'Choose the pair this twist hits.');
+      g.tilt.push(badPlan(g) ? {...card, edge:a.edge} : card);
+      label = cast(g,seat)+' chose a Tilt: “'+card.text+'”'+(badPlan(g) ? ' It hits '+duo(g,a.edge)+'.' : '.');
+      say(g, label+(tiltDone(g) ? startActTwo(g) : ''));
+      break;
+    }
+    case 'need': {
+      phase('tilt'); check(badPlan(g) && !g.extraNeed,'There is no Need to add.');
+      const {cards,seats} = needOptions(g);
+      const card = cards.find(c => c.id === a.card);
+      check(seats.includes(seat) && card && validEdge(g,a.edge),'The character closest to zero chooses one of the offered Needs and a pair.');
+      g.extraNeed = {...card, edge:a.edge};
+      for (const p of g.players) p.hand = p.hand.filter(c => c.id !== card.id);
+      label = cast(g,seat)+' added a Need for Act Two: '+duo(g,a.edge)+' now share “'+card.text+'”.';
+      say(g, label+(tiltDone(g) ? startActTwo(g) : ''));
       break;
     }
     case 'finish':
@@ -270,7 +305,8 @@ export function view(g, seat) {
   const ballots = Object.values(g.votes);
   const shown = revealed(g);
   const count = (cards, sign) => cards.filter(c => c.sign === sign).length;
-  return {phase,turn,round,mode,drawn,tilt,edges,paused,rev,playset,seat,playsets:[...library.sets.keys()],engines:[...library.engines.keys()],defaultEngine:defaultEngine(),
+  const engine = roomEngine(g);
+  return {phase,turn,round,mode,drawn,tilt,edges,paused,rev,playset,seat,rules:g.rules ?? 'classic',limits:g.limits ?? '',extraNeed:g.extraNeed ?? null,playsets:[...library.sets.keys()],engines:[...library.engines.keys()],defaultEngine:defaultEngine(),
     // Endings stay sealed until their turn. The order itself is public.
     endings:g.endings?.map((e,i) => i < shown ? e : {seat:e.seat}), shown, done:finished(g),
     // As at a real table, everyone can see how many outcomes of each kind a player holds, but not their values.
@@ -293,7 +329,12 @@ export function view(g, seat) {
     split:!drawn && ballots.length > 0 && ballots.length === g.players.length - 1 ? Object.fromEntries(signs.map(s => [s,g.players.flatMap((_,i) => g.votes[i] === s ? [i] : [])])) : null,
     // Kickers are a playset’s suggested opening Scenes, offered until the first Scene’s outcome is being decided.
     // A playset's description sets the scene while the table is being built.
-    about:['relationships','details','characters'].includes(phase) ? library.sets.get(playset)?.description ?? [] : [],
-    kickers:phase === 'scene' && round === 1 && turn === 0 && !drawn && !ballots.length ? library.sets.get(playset)?.kickers ?? [] : [],
-    choices:phase === 'tilt' ? signs.filter(s => !tilt.some(c => c.sign === s)).map(sign => ({sign,...tiltOptions(g,sign)})).filter(o => o.cards.length) : []};
+    // Bad Plan rules keep it, and the tone it sets, on screen all game.
+    about:['relationships','details','characters'].includes(phase) || badPlan(g) && phase !== 'lobby' ? library.sets.get(playset)?.description ?? [] : [],
+    engineAbout:['relationships','details','characters'].includes(phase) ? engine?.description ?? [] : [],
+    engineName:phase === 'lobby' ? '' : engine?.name ?? '',
+    // Every player's first Scene can borrow one, until its outcome is being decided.
+    kickers:phase === 'scene' && round === 1 && !drawn && !ballots.length ? library.sets.get(playset)?.kickers ?? [] : [],
+    choices:phase === 'tilt' ? signs.filter(s => !tilt.some(c => c.sign === s)).map(sign => ({sign,...tiltOptions(g,sign)})).filter(o => o.cards.length) : [],
+    needChoice:phase === 'tilt' && badPlan(g) && !g.extraNeed && g.needOffer?.length ? needOptions(g) : null};
 }
