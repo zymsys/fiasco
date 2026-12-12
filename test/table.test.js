@@ -26,11 +26,18 @@ test('a new table is addressed by its host secret and carries a fresh encryption
   assert.equal(saved()[plain].key,'');
 });
 
+// One phone puts a playset on the screen, and every phone says it's in, at the same moment, without waiting for the others' updates.
+function dealThrough(tables, id, tokens) {
+  const rev = tables.viewFor(id,'').rev, {engine,rules} = tables.viewFor(id,'').options;
+  tables.request(id,{route:'act',token:tokens[0],action:{type:'show',playset:'Last Broadcast',rev}});
+  let result;
+  for (const token of tokens) result = tables.request(id,{route:'act',token,action:{type:'ready',on:true,playset:'Last Broadcast',engine,rules,rev}});
+  return result;
+}
 test('phones join and play through requests, and each sees only its own hand', async () => {
   const {tables} = host();
   const {id,tokens} = await seated(tables);
-  const rev = tables.viewFor(id,tokens[0]).rev;
-  const result = tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rev}});
+  const result = dealThrough(tables,id,tokens);
   assert.equal(result.changed,true);
   assert.equal(tables.viewFor(id,tokens[1]).seat,1);
   assert.ok(tables.viewFor(id,tokens[1]).hand.length > 0);
@@ -50,7 +57,7 @@ test('a rejoin code works once, expires after 15 minutes, and signs the old devi
   const {tables,advance} = host();
   const {id,tokens} = await seated(tables);
   assert.throws(() => tables.hostSeatCode(id,1),/seated player/);
-  tables.request(id,{route:'act',token:tokens[0],action:{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rev:tables.viewFor(id,'').rev}});
+  dealThrough(tables,id,tokens);
   const {name,code} = tables.hostSeatCode(id,1);
   assert.equal(name,'Seat 1');
   const fresh = tables.request(id,{route:'claim',action:{code}}).reply.token;

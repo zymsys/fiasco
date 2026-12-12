@@ -5,6 +5,8 @@ import {sealer, relayUrl, RelayLink} from './channel.js';
 
 const tableStore = 'badplan-tables';
 const deckStore = 'badplan-decks';
+const engineStore = 'badplan-engine';
+const rulesStore = 'badplan-rules';
 const read = (key,fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 
 // The host screen is the game server. Its browser keeps the tables and the imported decks.
@@ -21,6 +23,19 @@ export function loadDecks() {
   for (const markdown of Object.values(read(deckStore,{}))) {
     try { installDeck(markdown); } catch {}
   }
+  library.preferredEngine = read(engineStore,'');
+  library.preferredRules = read(rulesStore,'');
+}
+function preferRules(rules) {
+  if (!rules || rules === library.preferredRules) return;
+  library.preferredRules = rules;
+  localStorage.setItem(rulesStore,JSON.stringify(rules));
+}
+// New tables offer the Engine this screen imported or played with most recently.
+function preferEngine(name) {
+  if (!name || name === library.preferredEngine) return;
+  library.preferredEngine = name;
+  localStorage.setItem(engineStore,JSON.stringify(name));
 }
 // Purchased decks never leave this browser: phones only ever see the cards dealt to them.
 export async function importDeck(file) {
@@ -34,6 +49,7 @@ export async function importDeck(file) {
   } else throw Error('Choose a deck PDF or Markdown file.');
   const result = installDeck(markdown);
   localStorage.setItem(deckStore,JSON.stringify({...read(deckStore,{}),[result.deck.type+':'+result.deck.name]:markdown}));
+  if (result.deck.type === 'engine') preferEngine(result.deck.name);
   return result;
 }
 
@@ -44,7 +60,8 @@ export async function hostTable(id,{base,onChange,onStatus}) {
   const sealed = await sealer(table.key);
   // Each connected phone and the seat token it last used.
   const peers = new Map();
-  const reply = async (peer,message) => link.send({to:peer,data:await sealed.seal(JSON.stringify(message))});
+  // Every message carries this build's id, so a phone left open on an older version can tell.
+  const reply = async (peer,message) => link.send({to:peer,data:await sealed.seal(JSON.stringify({...message,build:__BUILD__}))});
   const push = peer => reply(peer,{state:tables.viewFor(id,peers.get(peer))});
   function changed() {
     for (const peer of peers.keys()) push(peer);
@@ -60,6 +77,8 @@ export async function hostTable(id,{base,onChange,onStatus}) {
     peers.set(m.from,typeof request.token === 'string' ? request.token : '');
     try {
       const result = tables.request(id,request);
+      // An Engine picked in Options, or dealt with, becomes the screen's preference.
+      if (result.changed) { const g = tables.get(id).game; preferEngine(g.engineDeck?.name ?? g.options?.engine); preferRules(g.rules ?? g.options?.rules); }
       if (result.reply.token) peers.set(m.from,result.reply.token);
       await reply(m.from,{n:request.n,reply:result.reply});
       if (result.changed) changed();

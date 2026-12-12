@@ -39,9 +39,8 @@ const notice = document.querySelector('#notice');
 const live = document.querySelector('#live');
 const titlecard = document.querySelector('#titlecard');
 document.documentElement.classList.toggle('tv',tv);
-let state, selected, aim = null, busy = false, reading = false;
+let state, selected, aim = null, preview = '', lastSpotlight = '', busy = false, reading = false;
 let importStatus = '', rejoin = null, lastEvent = null, lastCue = '', lastEra, noticeTimer, cardTimer, conn, invite = '', inviteQR = '';
-const selectDeck = (label,field,names,preferred) => '<label for="deck-'+field+'">'+label+'</label><select id="deck-'+field+'" name="'+field+'">'+names.map(n=>'<option'+(n===preferred?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
 const storageKey = 'badplan-seat-'+id;
 const keyStore = 'badplan-key-'+id;
 // An invite carries the table's encryption key, and a host-issued rejoin link adds a one-use seat code.
@@ -91,7 +90,9 @@ const actRound = () => state.round > 2 ? state.round-2 : state.round;
 const score = e => e.score ? (e.score > 0 ? 'Blue ':'Red ')+Math.abs(e.score) : 'Zero';
 const totals = 'Blue totals come from positive outcomes and red totals from negative ones. In either color, a bigger number is a better ending.';
 const active = () => !tv && state.turn === state.seat;
-const director = () => !tv && state.seat === 0;
+// Who the group is waiting for, by name. Nobody hosts, so every step that needs the group says who hasn't agreed yet.
+const waitingOn = seats => seats.length ? 'Waiting on '+list(seats.map(i=>state.players[i].name))+'.' : '';
+const me = () => state.players[state.seat];
 // What this player has to do right now, if anything. It drives the badge, the tab title, and the spoken prompt.
 function cue() {
   const s = state;
@@ -99,45 +100,93 @@ function cue() {
   const mine = s.turn === s.seat;
   switch (s.phase) {
     case 'relationships': case 'details': return mine ? 'It’s your turn to place a card.':'';
-    case 'characters': return !s.players[s.seat].character ? 'Name your character.' : s.seat === 0 && s.players.every(p=>p.character) ? 'Everyone has a name. Start the scenes.':'';
+    case 'lobby': return s.players[s.seat].ready ? '' : s.spotlight && s.players.length >= 3 ? 'Tap I’m in when you’re happy with what’s on the screen.' : '';
+    case 'characters': return !s.players[s.seat].character ? 'Name your character.' : !s.players[s.seat].ready ? 'Say you’re ready when your name is set.':'';
     case 'scene':
       if (s.drawn) return mine ? 'Play out your scene, then call the cut.':'';
       if (!s.mode) return mine ? 'It’s your scene. Choose Establish or Resolve.':'';
       if (s.mode === 'Resolve') return mine ? 'Choose your outcome.':'';
       return mine ? '' : s.split ? 'The group is split. Talk it over until everyone agrees.' : s.myVote ? '':'Choose how the scene ends.';
-    case 'break': return s.seat === 0 ? 'Choose what happens next.':'';
+    case 'break': return s.plan[s.seat] ? '' : 'Choose what happens next.';
     case 'tilt': return s.choices.some(o=>o.seats.includes(s.seat)) ? 'Choose a Tilt.':'';
     case 'judgment': return mine ? 'It’s your turn in Judgment.':'';
     case 'epilogue': return !s.done && s.endings[s.shown].seat === s.seat ? 'Reveal your ending.':'';
   }
   return '';
 }
+// In the lobby you move yourself around the circle, and can remove anyone who hasn’t agreed to a playset. Removing asks first.
 function seatTools(i) {
-  const name = state.players[i].name, last = state.players.length-1;
-  if (!director()) return i === state.seat ? btn('remove','Leave table',{who:i},'secondary small') : '';
-  if (!i) return '';
-  return (i > 1 ? btn('move','Earlier',{who:i,by:-1},'secondary small','Move '+name+' earlier'):'')+(i < last ? btn('move','Later',{who:i,by:1},'secondary small','Move '+name+' later'):'')+
-    btn('remove','Remove',{who:i},'secondary small','Remove '+name);
+  const p = state.players[i], last = state.players.length-1;
+  if (i === state.seat) return (i > 0 ? btn('move','Earlier',{by:-1},'secondary small','Move yourself earlier'):'')+(i < last ? btn('move','Later',{by:1},'secondary small','Move yourself later'):'')+
+    btn('remove','Leave',{who:i,confirm:'Leave this table?'},'secondary small');
+  return p.ready ? '' : btn('remove','Remove',{who:i,confirm:'Remove '+p.name+' from the game?'},'secondary small','Remove '+p.name);
 }
-const roster = () => '<ol class="roster">'+state.players.map((p,i)=>'<li><span>'+esc(p.name)+(i === 0 ? ' · Host':'')+'</span>'+(tv ? '' : '<span class="seat-tools">'+seatTools(i)+'</span>')+'</li>').join('')+'</ol>';
-// The lobby's poster wall: every playset that has a poster.
-function posterWall() {
-  const entries = Object.entries(state.posters ?? {});
-  return entries.length ? '<section class="panel marquee"><h2>Now showing</h2><ul>'+entries.map(([name,p])=>'<li>'+posterHTML(name,p)+'</li>').join('')+'</ul></section>' : '';
+const mark = p => p.ready ? ' <span class="in">'+(state.phase === 'lobby' ? 'Agreed' : 'Ready')+'</span>' : '';
+const roster = () => '<ol class="roster">'+state.players.map((p,i)=>'<li><span>'+esc(p.name)+(state.phase === 'lobby' && p.pick ? ' <span class="muted">· '+esc(p.pick)+'</span>':'')+mark(p)+'</span>'+
+  (tv || state.seat < 0 ? '' : '<span class="seat-tools">'+seatTools(i)+'</span>')+'</li>').join('')+'</ol>';
+const optionsLine = o => o.engine+' · '+(o.rules === 'badplan' ? 'Bad Plan rules' : 'Classic rules');
+// Where the group stands: who agreed to what, and who hasn't agreed yet. Agreement must be unanimous.
+function lobbyStatus() {
+  const s = state, n = s.players.length;
+  if (n < 3) return 'Bad Plan needs 3 to 5 players. '+(n ? 'Waiting for '+(3-n)+' more.' : 'Waiting for the first player.');
+  if (!s.spotlight && !s.players.some(p=>p.ready)) return 'Tap a poster on your phone to put it on the screen.';
+  const picks = [...new Set(s.players.map(p=>p.pick).filter(Boolean))];
+  const out = waitingOn(s.players.flatMap((p,i)=>p.ready ? [] : [i])).replace('.',' to agree.');
+  if (picks.length > 1) return 'Not agreed yet: '+picks.map(d=>d+' ('+list(s.players.filter(p=>p.pick === d).map(p=>p.name))+')').join(', ')+'. '+out;
+  return (picks.length ? 'Agreed on '+picks[0]+': '+list(s.players.filter(p=>p.ready).map(p=>p.name))+'. ' : '')+out;
+}
+// A playset tile: its poster (or title), with the names of whoever is in on it.
+function deckTile(d, command) {
+  const fans = state.players.filter(p=>p.pick === d.name);
+  const face = d.poster ? posterHTML(d.name,d.poster) : '<span class="plain-tile">'+esc(d.name)+'</span>';
+  const onScreen = tv ? (preview || state.spotlight) === d.name : state.spotlight === d.name;
+  const mine = !tv && me()?.pick === d.name;
+  return '<li><button class="tile'+(onScreen ? ' chosen':'')+(mine ? ' voted':'')+'" data-command="'+esc(JSON.stringify(command))+'" aria-pressed="'+onScreen+'"'+(onScreen && !tv ? ' aria-describedby="on-screen"':'')+'>'+face+'</button>'+
+    (fans.length ? '<p class="fans">'+fans.map(p=>esc(p.name)+' ✓').join(', ')+'</p>':'')+'</li>';
 }
 function lobby() {
-  const count = state.players.length;
+  const s = state, count = s.players.length;
   const cast = '<section class="panel"><h2>Cast · '+count+' / 5</h2>'+roster()+'</section>';
-  if (tv) return '<div class="lobby"><div>'+heading('Casting call','Take a seat.','Scan the code on your phone. Neighbors in this list share a relationship, and the last player sits next to the first.')+cast+
-    '<p class="muted">'+(count ? 'The host can rearrange the circle and deal from their phone once three people join.' : 'Waiting for the first player.')+'</p></div>'+
-    '<div><figure class="ticket"><img alt="Scan to join this table" src="'+esc(inviteQR)+'"><figcaption><strong>Join this table</strong><br>'+
-    (config.lan ? 'Join this Wi-Fi first.' : 'Scan with your phone, or copy the invite into your group chat.')+'</figcaption></figure>'+
-    actions(btn('copyInvite','Copy invite link',{},'secondary'))+'</div>'+posterWall()+'</div>';
-  if (state.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. The host can rearrange the circle before dealing.')+form('join',nameField('Your name'),'Join table')+cast;
-  return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Arrange the circle, then deal when everyone has joined.' : 'Waiting for the host to deal.')+cast+
-    (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+'<div id="deal-poster"></div>'+selectDeck('Engine','engine',state.engines,state.defaultEngine)+
-      '<label for="deck-rules">Rules</label><select id="deck-rules" name="rules"><option value="classic">Classic</option><option value="badplan">Bad Plan</option></select><p class="muted">Classic plays the card edition as printed. Bad Plan aims each Tilt at a pair, adds a Need for Act Two and keeps your limits on screen. <a href="#help/rules" target="_blank">More</a></p>'+
-      '<label>Limits for this table (Bad Plan rules, optional)<input name="limits" maxlength="200" autocomplete="off" placeholder="For example: no romance, nothing about pets"></label>','Deal cards'):'');
+  if (tv) {
+    // One screen, no scrolling: the code and the cast on the left, so late arrivals can still join, and the posters
+    // everyone is already tapping on the right. The shared screen has no player behind it: tapping a poster previews it.
+    // A playset put on the screen from a phone takes the stage from whatever the screen was previewing.
+    if (s.spotlight !== lastSpotlight) { lastSpotlight = s.spotlight; preview = ''; }
+    const shown = s.decks.find(d=>d.name === (preview || s.spotlight));
+    const fans = name => s.players.filter(p=>p.pick === name);
+    const wanted = s.decks.filter(d=>d !== shown && fans(d.name).length);
+    const others = (title,decks,cls='') => decks.length ? '<h2 class="also">'+title+'</h2><ul class="strip '+cls+'">'+decks.map(d=>deckTile(d,{type:'preview',name:d.name})).join('')+'</ul>' : '';
+    const wall = !shown ? '<ul>'+s.decks.map(d=>deckTile(d,{type:'preview',name:d.name})).join('')+'</ul>' :
+      '<div class="feature">'+(shown.poster ? posterHTML(shown.name,shown.poster) : '')+'<div><h2>'+esc(shown.name)+'</h2>'+
+      '<p class="fans">'+(fans(shown.name).length ? 'Agreed: '+esc(list(fans(shown.name).map(p=>p.name))) : 'Nobody has agreed yet. Tap I’m in on your phone.')+'</p>'+
+      shown.about.map(p=>'<p>'+esc(p)+'</p>').join('')+(preview ? actions(btn('preview','Back',{name:''},'secondary')) : '')+
+      others('Others agreed to',wanted)+(wanted.length ? '' : others('Now showing',s.decks.filter(d=>d !== shown),'teaser'))+'</div></div>';
+    return '<div class="tvlobby" data-n="'+count+'"><div class="top">'+heading('Casting call','Take a seat, pick a playset.')+'<p class="status">'+esc(lobbyStatus())+'</p></div>'+
+      '<aside><figure class="ticket"><img alt="Scan to join this table" src="'+esc(inviteQR)+'"><figcaption><strong>Join this table</strong><br>'+
+      (config.lan ? 'Join this Wi-Fi first.' : 'Scan with your phone, or copy the invite into your group chat.')+'</figcaption></figure>'+
+      actions(btn('copyInvite','Copy invite link',{},'secondary'))+'<h2>Cast · '+count+' / 5</h2>'+roster()+'</aside>'+
+      '<section class="wall'+(shown ? ' featuring':'')+'" aria-label="Playsets">'+wall+'</section></div>';
+  }
+  if (s.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. Everyone picks a playset together once they join.')+form('join',nameField('Your name'),'Join table')+cast;
+  // Every phone shows what's on the shared screen, with one button to agree to it.
+  const mine = me(), o = s.options, shown = s.decks.find(d=>d.name === s.spotlight);
+  const inHere = mine.ready && mine.pick === s.spotlight;
+  // It stays pinned to the top while the posters scroll beneath, and its height never changes, so a new playset going up
+  // doesn't move the list under someone's thumb.
+  const choice = '<section class="dock" id="on-screen" aria-label="On the shared screen">'+(shown ?
+    '<div class="dock-head"><div><p class="stage">On the screen</p><h2>'+esc(shown.name)+'</h2></div>'+
+    (inHere ? '<p class="in-now">✓ I’m in</p>'+btn('ready','Take it back',{on:false},'secondary small') :
+      btn('ready',mine.ready ? 'Move my vote here' : 'I’m in',{on:true,playset:shown.name,engine:o.engine,rules:o.rules}))+'</div>'+
+    '<div class="dock-about" tabindex="0" aria-label="About '+esc(shown.name)+'">'+(mine.ready && !inHere ? '<p class="muted">You agreed to '+esc(mine.pick)+'.</p>' : '')+shown.about.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>' :
+    '<div class="dock-about"><p>Tap a poster to put it on the shared screen, so everyone can read about it. Then tap I’m in if you want to play it.</p></div>')+'</section>';
+  const opts = '<details id="options"><summary>Options · '+esc(optionsLine(o))+'</summary><p class="muted">Changing these asks everyone to agree again.</p>'+
+    '<label>Engine<select id="opt-engine">'+s.engines.map(n=>'<option'+(n === o.engine ? ' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+    '<label>Rules<select id="opt-rules"><option value="classic"'+(o.rules === 'classic' ? ' selected':'')+'>Classic</option><option value="badplan"'+(o.rules === 'badplan' ? ' selected':'')+'>Bad Plan</option></select></label>'+
+    '<p class="muted">Classic plays the card edition as printed. Bad Plan aims each Tilt at a pair, adds a Need for Act Two and keeps the playset’s description on screen. <a href="#help/rules" target="_blank">More</a></p></details>';
+  return heading('Casting call','You’re in, '+player(s.seat)+'.','Tap a poster to put it on the shared screen. The cards are dealt when everyone is in on the same playset, and anyone can hold out for something else.')+
+    '<p class="status">'+esc(lobbyStatus())+'</p>'+opts+choice+
+    '<section class="panel"><h2>Playsets</h2><ul class="tiles">'+s.decks.map(d=>deckTile(d,{type:'show',playset:d.name})).join('')+'</ul></section>'+cast+
+    (s.previous ? recapPanel(s.previous,'Last game: '+esc(s.previous.playset)) : '');
 }
 const inPlay = () => ['scene','break','tilt','judgment','epilogue'].includes(state.phase);
 const stacks = p => inPlay() ? '<span class="stacks"><span class="chip positive">'+p.positive+' positive</span><span class="chip negative">'+p.negative+' negative</span></span>':'';
@@ -206,10 +255,16 @@ function characters() {
     editor = form('name',nameField('Character name',state.players[state.seat].character)+suggestions+
       '<button type="button" class="secondary" data-back-name="">Clear name</button>','Save name');
   }
+  const waiting = '<p class="status">'+esc(all ? waitingOn(state.players.flatMap((p,i)=>p.ready ? [] : [i])) || 'Starting…' : waitingOn(state.players.flatMap((p,i)=>p.character ? [] : [i])).replace('.',' to choose a name.'))+'</p>';
+  // As in the lobby, the step forward stays pinned at the top: who you'll play, the table's tone lines, and the ready button.
+  // The name shown follows what you type, and the button saves a typed name before saying you're ready.
+  const dock = tv ? '' : '<section class="dock ready-dock" aria-label="Ready to start"><div class="dock-head"><div><p class="stage">Ready to play as</p><h2 id="ready-name">'+esc(me().character || 'No name yet')+'</h2></div>'+
+    (me().ready ? '<p class="in-now">✓ Ready</p>'+btn('ready','Take it back',{on:false},'secondary small') : btn('ready','I’m ready to start',{on:true,withName:true}))+'</div>'+
+    '<div class="dock-about" tabindex="0" aria-label="Tone and limits"><p class="muted">Tone and limits</p>'+(state.tone.length ? '<ul class="twists">'+state.tone.map(t=>'<li>'+esc(t.text)+'</li>').join('')+'</ul>' :
+      '<p>None yet. Anyone can add a line under <strong>Tone and limits</strong> below.</p>')+'</div></section>';
   return heading('Setup · Characters','Meet the cast.','Talk through both of your relationships, then give your character a name.')+
-    editor+
-    '<ul class="roster">'+state.players.map(p=>'<li>'+esc(p.name)+' · '+esc(p.character || 'Choosing a name')+'</li>').join('')+'</ul>'+
-    (director() && all ? actions(btn('scenes','Start scenes')):'');
+    dock+waiting+editor+
+    '<ul class="roster">'+state.players.map(p=>'<li><span>'+esc(p.name)+' · '+esc(p.character || 'Choosing a name')+(p.ready ? ' <span class="in">Ready</span>':'')+'</span></li>').join('')+'</ul>';
 }
 const piles = () => '<p class="piles">Outcomes left <span class="chip positive">'+state.piles.positive+' positive</span><span class="chip negative">'+state.piles.negative+' negative</span></p>';
 function scene() {
@@ -241,16 +296,24 @@ function intermission() {
     r === 2 ? 'Act One is complete. Continue to choose the Tilt, or go straight to the Aftermath.' :
     r === 3 ? 'Play the second round of Act Two, or go to the Aftermath.' :
     r === 4 ? 'Both acts are complete. Take your Aftermath or play an extra round.' : 'Go around the circle again or move to the Aftermath.';
-  const top = heading('Between rounds',act()+', round '+actRound()+' complete.',help);
-  if (!director()) return top+'<p class="status">'+esc(state.players[0].name)+' chooses on the host phone.</p>';
-  return top+actions(
-    btn('continue',r === 2 ? 'Choose the Tilt' : r === 1 ? 'Play Act One, round 2' : r === 3 ? 'Play Act Two, round 2' : 'Play an extra round'),
-    r === 1 ? btn('skipToTilt','Skip to the Tilt',{},'secondary') : '',
-    btn('finish',r === 1 ? 'Skip to Aftermath' : 'Go to Aftermath',{},'secondary')
-  );
+  const top = heading('Between rounds',act()+', round '+actRound()+' complete.',help+' Everyone chooses, and it happens when you all agree.');
+  // The choices, and who has chosen each so far. Anyone can change their mind.
+  const labels = {continue:r === 2 ? 'Choose the Tilt' : r === 1 ? 'Play Act One, round 2' : r === 3 ? 'Play Act Two, round 2' : 'Play an extra round',
+    skipToTilt:'Skip to the Tilt', finish:r === 1 ? 'Skip to Aftermath' : 'Go to Aftermath'};
+  const choices = Object.keys(labels).filter(c=>c !== 'skipToTilt' || r === 1);
+  const who = c => state.players.filter((_,i)=>state.plan[i] === c).map(p=>p.name);
+  const tally = choices.filter(c=>who(c).length).map(c=>labels[c]+': '+list(who(c))).join('. ');
+  const status = '<p class="status">'+esc([tally, waitingOn(state.players.flatMap((_,i)=>state.plan[i] ? [] : [i]))].filter(Boolean).join('. '))+'</p>';
+  if (tv) return top+status;
+  return top+actions(...choices.map((c,i)=>btn('next',(state.plan[state.seat] === c ? '✓ ':'')+labels[c],{choice:c,round:r},i ? 'secondary' : '')))+status;
 }
 // Under Bad Plan rules a twist or the Act Two Need is picked in two taps: the card, then the pair it lands on.
-const pairButtons = (type,props) => '<h3>Which pair does it hit?</h3>'+actions(...state.edges.map((_,edge)=>btn(type,pair(edge),{...props,edge})))+btn('unaim','Choose a different card',{},'secondary');
+// A pair can take only one twist. The Act Two Need can go anywhere.
+const pairButtons = (type,props) => {
+  const taken = edge => type === 'tilt' && state.tilt.some(c=>c.edge === edge);
+  return '<h3>Which pair does it hit?</h3>'+actions(...state.edges.map((_,edge)=>taken(edge) ?
+    '<button class="secondary" disabled>'+esc(pair(edge))+' · already has a twist</button>' : btn(type,pair(edge),{...props,edge})))+btn('unaim','Choose a different card',{},'secondary');
+};
 function tilt() {
   const s = state, bad = s.rules === 'badplan';
   let html = heading('Between acts','The Tilt','Pick one twist from the positive (blue) cards and one from the negative (red) cards for Act Two. Tied players choose together.'+
@@ -282,14 +345,19 @@ function judgment() {
   }
   return html;
 }
-function recapText() {
-  const s = state, lines = ['**'+s.playset+'**','','**Cast**'];
-  for (const e of s.endings) lines.push('• '+player(e.seat)+' ('+s.players[e.seat].name+'), '+score(e)+': '+e.text);
+// The story so far, for a group chat. It works from the finished game or from the copy kept in the lobby afterwards.
+function recapText(s = state) {
+  const who = i => s.players[i].character || s.players[i].name, duo = i => who(i)+' & '+who((i+1)%s.players.length);
+  const lines = ['**'+s.playset+'**','','**Cast**'];
+  for (const e of s.endings) lines.push('• '+who(e.seat)+' ('+s.players[e.seat].name+'), '+score(e)+': '+e.text);
   lines.push('','**Relationships**');
-  s.edges.forEach((e,i)=>lines.push('• '+pair(i)+': '+e.relationship.text+' ('+e.detail.kind+': '+e.detail.text+')'));
-  if (s.tilt.length) lines.push('','**The Tilt**',...s.tilt.map(c=>'• '+c.text));
+  s.edges.forEach((e,i)=>lines.push('• '+duo(i)+': '+e.relationship.text+' ('+e.detail.kind+': '+e.detail.text+')'));
+  if (s.tilt.length) lines.push('','**The Tilt**',...s.tilt.map(c=>'• '+c.text+(c.edge !== undefined ? ' ('+duo(c.edge)+')' : '')));
+  if (s.extraNeed) lines.push('','**Act Two Need**','• '+s.extraNeed.text+' ('+duo(s.extraNeed.edge)+')');
   return lines.join('\n');
 }
+const recapPanel = (s,title) => '<details id="recap"><summary>'+title+'</summary><p>Copy the cast, relationships, Tilt and endings into your group chat.</p><textarea id="recap-text" readonly rows="10" aria-label="Story recap">'+esc(recapText(s))+'</textarea>'+
+  actions(btn('copyRecap','Copy recap'))+'</details>';
 function epilogue() {
   const s = state, told = s.endings.slice(0,s.shown), last = told.at(-1), next = s.endings[s.shown];
   let html = last ? heading('Aftermath · Ending '+s.shown+' of '+s.endings.length,player(last.seat)+' · '+score(last),last.text,actor(last.seat)) :
@@ -297,14 +365,15 @@ function epilogue() {
   if (!s.done) {
     const mine = !tv && next.seat === s.seat;
     html += mine ? actions(btn('reveal','Reveal my ending')) : '<p class="status">'+(last ? 'Next, ':'')+esc(player(next.seat))+' reveals their ending.</p>'+
-      (director() ? actions(btn('reveal','Reveal it for '+player(next.seat),{},'secondary')):'');
+      (tv ? '' : actions(btn('reveal','Reveal it for '+player(next.seat),{},'secondary')));
   }
   // Phones keep every ending to reread. The shared screen has room for the one being told.
   if (!tv && told.length > 1) html += told.slice(0,-1).reverse().map(e=>'<section class="panel"><h2>'+esc(player(e.seat))+' · '+score(e)+'</h2><p>'+esc(e.text)+'</p></section>').join('');
   if (!s.done) return html;
   return html+'<section class="panel">'+(tv ? lookPoster('credits-poster') : '')+'<h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
-    '<details id="recap"><summary>Story recap to share</summary><p>Copy the cast, relationships, Tilt and endings into your group chat.</p><textarea id="recap-text" readonly rows="10" aria-label="Story recap">'+esc(recapText())+'</textarea>'+
-    actions(btn('copyRecap','Copy recap'))+'</details>'+(tv ? '<p><a href="#">Open a new table</a></p>':'');
+    (tv ? '<p class="status">Play again? Tap <strong>Pick the next playset</strong> on any phone.</p><p><a href="#">Or open a new table for a different group</a></p>' :
+      '<section class="panel"><h2>Play again?</h2><p>Take this group back to pick the next playset. Everyone keeps their seat, and the recap stays available.</p>'+actions(btn('again','Pick the next playset'))+'</section>')+
+    recapPanel(s,'Story recap to share');
 }
 function seatLinks() {
   let html = '<details id="seats"><summary>Help a player rejoin</summary><p>Make a one-use link for someone whose phone lost its seat. Their old device is signed out.</p>'+
@@ -314,10 +383,15 @@ function seatLinks() {
     actions(btn('copyRejoin','Copy link'),btn('seatDone','Done',{},'secondary'));
   return html+'</details>';
 }
-const sections = ['main','tilt','about','ticker','yours','table','foot','import','seats'];
+const sections = ['tone','main','tilt','about','ticker','yours','table','foot','import','seats'];
 const painted = {};
 const keyOf = el => !el || !app.contains(el) ? '' : el.id ? '#'+el.id : el.dataset.command ? 'c'+el.dataset.command : el.dataset.card ? 'k'+el.dataset.card :
   'backName' in el.dataset ? 'b'+el.dataset.backName : el.name ? 'n'+el.name : el.tagName === 'SUMMARY' ? 's'+el.parentElement.id : el.type === 'submit' ? 'f'+el.form?.dataset.type : '';
+// The ready panel shows the name as it's typed, before it's saved.
+function syncReadyName() {
+  const shown = document.querySelector('#ready-name'), field = document.querySelector('form[data-type="name"] [name="name"]');
+  if (shown && field) shown.textContent = field.value.trim() || me()?.character || 'No name yet';
+}
 // Replace only the sections that changed, and carry focus, typed values and open panels across the update.
 function paint(html) {
   if (!app.querySelector('[data-section]')) app.innerHTML = sections.map(key=>'<div data-section="'+key+'"></div>').join('');
@@ -339,7 +413,8 @@ function paint(html) {
   }
   if (inApp && !app.contains(document.activeElement)) {
     const same = focus && [...app.querySelectorAll('button,input,select,textarea,summary,a')].find(el=>keyOf(el) === focus);
-    (same || app.querySelector('h1'))?.focus();
+    // Keep the reader's place: an update from another phone must not scroll the page under someone's thumb.
+    (same || app.querySelector('h1'))?.focus({preventScroll:true});
     if (same && caret) try { same.setSelectionRange(...caret); } catch {}
   }
 }
@@ -376,6 +451,13 @@ function marquee() {
   }
   lastEra = era;
 }
+// Anyone can add a line about the tone at any time. The shared screen shows them without names.
+function toneEditor() {
+  const lines = state.tone;
+  return '<details id="tone"><summary>Tone and limits'+(lines.length ? ' · '+lines.length:'')+'</summary><p class="muted">Add anything the story should keep out, or how it should feel. The shared screen shows every line without names. Only you can remove yours.</p>'+
+    (lines.length ? '<ul class="twists">'+lines.map(t=>'<li>'+esc(t.text)+(t.mine ? ' '+btn('untone','Remove',{n:t.n},'secondary small','Remove your line '+t.text):'')+'</li>').join('')+'</ul>' : '')+
+    form('tone','<label>A line about the tone<input name="text" required maxlength="100" autocomplete="off" placeholder="For example: no spiders"></label>','Add line')+'</details>';
+}
 function render() {
   const s = state, phase = s.phase, html = {};
   app.className = !tv ? 'phone' : s.edges.length ? 'staged':'';
@@ -383,28 +465,28 @@ function render() {
   if (!tv && s.seat < 0 && phase !== 'lobby') html.main = heading('Table in play','Seats are closed.','Return with the browser you used to join, or ask the host for a rejoin link.');
   else {
     const pages = {lobby,relationships:setup,details:setup,characters,scene,break:intermission,tilt,judgment,epilogue};
-    html.main = s.paused ? heading('Let’s Not','Play is paused.','Take a moment together. Change the last detail, or ask the host to rewind a step. Resume when everyone is ready.')+(tv ? '' : actions(btn('resume','Resume play'))) : pages[phase]();
+    html.main = s.paused ? heading('Let’s Not','Play is paused.','Take a moment together. Change the last detail, add a line about the tone, or rewind a step. Resume when everyone is ready.')+
+      (s.undo ? '<p class="muted">Last step: '+esc(s.undo)+'</p>':'')+(tv ? '' : actions(btn('resume','Resume play'),s.undo ? btn('undo','Rewind this step',{},'secondary') : '')) : pages[phase]();
     const latest = s.events?.at(-1);
     // The endings already fill the page, so the Aftermath leaves the line to the live region.
     if (latest && !['lobby','epilogue'].includes(phase)) html.ticker = '<p class="ticker"><span class="sr">Latest: </span>'+esc(latest.text)+'</p>';
     if (!tv && s.seat >= 0 && s.edges.length) html.yours = yours();
     const setupPoster = ['relationships','details','characters'].includes(phase) ? lookPoster() : '';
-    if (tv && (s.about?.length || s.engineAbout?.length || s.limits)) html.about = '<section class="panel about'+(setupPoster ? ' has-poster':'')+'">'+setupPoster+'<div>'+
-      (s.limits ? '<p class="limits"><strong>Limits:</strong> '+esc(s.limits)+'</p>':'')+
+    if (tv && (s.about?.length || s.engineAbout?.length)) html.about = '<section class="panel about'+(setupPoster ? ' has-poster':'')+'">'+setupPoster+'<div>'+
       (s.about?.length ? '<h2>About '+esc(s.playset)+'</h2>'+s.about.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+
       (s.engineAbout?.length ? '<h2>About '+esc(s.engineName)+'</h2>'+s.engineAbout.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+'</div></section>';
     if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+(c.edge !== undefined ? ' <span class="muted">('+esc(pair(c.edge))+')</span>':'')+'</p>').join('')+
       (s.extraNeed ? '<p>Act Two Need · '+esc(s.extraNeed.text)+' <span class="muted">('+esc(pair(s.extraNeed.edge))+')</span></p>':'')+'</section>';
     if (s.edges.length) html.table = board();
-    if (!tv && s.seat >= 0) html.foot = '<div class="foot">'+
-      (director() && s.undo ? '<details><summary>Host tools</summary><p>Rewind the last recorded step:</p><p class="muted">'+esc(s.undo)+'</p>'+btn('undo','Undo this step',{},'secondary')+'</details>':'')+
-      (s.paused ? '' : btn('pause','Let’s Not',{},'secondary'))+'</div>';
+    if (!tv && s.seat >= 0) html.foot = toneEditor()+'<div class="foot">'+(s.paused ? '' : btn('pause','Let’s Not',{},'secondary'))+'</div>';
   }
+  // Tone lines sit in a strip at the top of the shared screen, so they're in view whatever else is on it.
+  if (tv && s.tone?.length) html.tone = '<p class="tonebar"><strong>Tone</strong> '+s.tone.map(t=>'<span>'+esc(t.text)+'</span>').join('')+'</p>';
   if (tv && phase === 'lobby') html.import = '<details id="import"><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer. They stay in this browser: phones only see the cards dealt to them.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple><p><a href="#help/decks" target="_blank">How to write your own deck</a></p></details>'+(importStatus ? '<p>'+esc(importStatus)+'</p>':'');
   if (tv && phase !== 'lobby' && !s.done) html.seats = seatLinks();
   paint(html);
+  syncReadyName();
   dress(phase === 'lobby' ? null : s.look);
-  showDealPoster();
   announce();
   marquee();
   app.setAttribute('aria-busy','false');
@@ -442,6 +524,9 @@ async function copyText(text,field) {
 async function command(a) {
   if (busy) return;
   if (a.type === 'unselect') {selected=null; render(); return;}
+  if (a.type === 'preview') {preview=a.name; render(); return;}
+  if (a.confirm && !confirm(a.confirm)) return;
+  delete a.confirm;
   if (a.type === 'aim') {aim={type:a.kind,sign:a.sign,card:a.card}; render(); return;}
   if (a.type === 'unaim') {aim=null; render(); return;}
   if (a.type === 'seatDone') {rejoin=null; render(); return;}
@@ -468,7 +553,17 @@ async function command(a) {
     } else if (a.type === 'join') {
       const joined = await request('join',a);
       localStorage.setItem(storageKey,joined.token);
-    } else await request('act',{...a,rev:state.rev,round:state.round,turn:state.turn});
+    } else {
+      if (a.withName) {
+        // Save a typed name first, so nobody starts the game with a name they never saved.
+        const typed = document.querySelector('form[data-type="name"] [name="name"]')?.value.trim();
+        if (typed && typed !== me().character) await request('act',{type:'name',name:typed,rev:state.rev});
+        delete a.withName;
+      }
+      await request('act',{...a,rev:state.rev,round:state.round,turn:state.turn});
+      // A line that was added shouldn't stay in the box, inviting a second copy.
+      if (a.type === 'tone') { const box = document.querySelector('form[data-type="tone"] [name="text"]'); if (box) box.value = ''; }
+    }
     selected=null; aim=null;
   } catch(e) { note(''); error.textContent=e.message; }
   finally {
@@ -490,20 +585,15 @@ app.addEventListener('click',e=>{
     } else {
       field.value = value;
     }
+    syncReadyName();
     return;
   }
   if (b?.dataset.card) {selected=b.dataset.card;render();}
   if (b?.dataset.command) command(JSON.parse(b.dataset.command));
 });
-// The host phone previews the chosen playset's poster under the picker.
-function showDealPoster() {
-  const box = document.querySelector('#deal-poster'), pick = document.querySelector('#deck-playset');
-  if (!box || !pick) return;
-  const html = posterHTML(pick.value,state.posters?.[pick.value],'deal-poster');
-  if (box.innerHTML !== html) box.innerHTML = html;
-}
+app.addEventListener('input',e=>{ if (e.target.form?.dataset.type === 'name') syncReadyName(); });
 app.addEventListener('change',async e=>{
-  if (e.target.id === 'deck-playset') return showDealPoster();
+  if (['opt-engine','opt-rules'].includes(e.target.id)) return command({type:'options',[e.target.id === 'opt-engine' ? 'engine' : 'rules']:e.target.value});
   if(e.target.id !== 'deck-files') return;
   const selectedFiles = [...e.target.files];
   busy = true;
@@ -582,6 +672,8 @@ async function boot(){
     if (!config.lan && !localStorage.getItem(keyStore)) { app.innerHTML = heading('Screening room','This invite is missing its key.','Scan the code on the shared screen again, or ask the host to copy the invite link.'); return; }
     conn = await joinTable({base,id,key:localStorage.getItem(keyStore) || '',token:() => localStorage.getItem(storageKey) || '',
       onState:fresh => { connection(''); show(fresh); },
+      // A phone opened before the shared screen was updated keeps the old version until it reloads.
+      onBuild:build => { if (build !== __BUILD__) { const b = document.querySelector('#update'); b.textContent = 'New version: reload this phone and the shared screen'; b.hidden = false; } },
       onStatus:s => connection(s.final || (!s.online ? 'Reconnecting to the table…' : s.host ? '' : 'Waiting for the shared screen…'))});
     if (claimCode) {
       // The claim waits until the shared screen answers.

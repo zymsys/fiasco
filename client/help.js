@@ -19,10 +19,11 @@ export function helpPage() {
 <section class="panel" id="start"><h2>Start a game</h2>
 <ol>
 <li>Pick a computer everyone can see: a laptop in the middle of the table, or a computer connected to the TV. Open this site there and choose <strong>Start a new table</strong>. This window is the <strong>shared screen</strong>. Choose <strong>Full screen</strong> and keep it open: it runs the game.</li>
-<li>Everyone scans the code on the shared screen with their phone and enters a name. <strong>The first player to join is the host player</strong>: their phone gets the controls for seating, dealing, and starting scenes. The shared screen never holds a hand, so the host joins from a phone too.</li>
-<li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Before dealing, the host player can move people earlier or later in the circle.</li>
-<li>The host player chooses a playset and an Engine and taps <strong>Deal cards</strong>. The app comes with eighteen original playsets and the <strong>Bad Plan Engine</strong>, so you can play without buying anything.</li>
-<li>Choose the rules. <strong>Classic</strong> plays the card edition as printed. <strong>Bad Plan</strong> adds three changes, described under <a href="#help/rules">Bad Plan rules</a>.</li>
+<li>Everyone scans the code on the shared screen with their phone and enters a name. <strong>Nobody hosts.</strong> Every phone has the same controls, and the shared screen never holds a hand.</li>
+<li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Move yourself earlier or later in the circle with <strong>Earlier</strong> and <strong>Later</strong>. Anyone can remove someone who hasn’t agreed to a playset, such as a little brother who scanned the code; the app asks first.</li>
+<li>Tap a poster on your phone to put that playset on the shared screen, with its description, so the room can read it. Putting it there isn’t a vote. The app comes with eighteen original playsets and the <strong>Bad Plan Engine</strong>, so you can play without buying anything.</li>
+<li>Every phone shows what’s on the screen, with an <strong>I’m in</strong> button. That button is your vote. To change it, put another playset on the screen and tap <strong>I’m in</strong> there. The cards are dealt when everyone has agreed to the same playset. A majority isn’t enough: anyone can hold out for something else, and the screen says who the group is waiting for.</li>
+<li><strong>Options</strong> on your phone sets the Engine and the rules. <strong>Classic</strong> plays the card edition as printed. <strong>Bad Plan</strong> adds three changes, described under <a href="#help/rules">Bad Plan rules</a>. Changing an option asks everyone to agree again. The shared screen remembers the Engine you last imported or played with, and the rules you last chose, for the next table.</li>
 </ol>
 <p>Unfinished tables are listed when you open the site again on the same computer and browser.</p></section>
 
@@ -35,22 +36,25 @@ export function helpPage() {
 <li><strong>Setup.</strong> On your turn, place a relationship from your hand between two neighbors, or pass. Then attach a Need, Object, or Location to each pair. Name your character by typing, or tap names from your leftover cards.</li>
 <li><strong>Kickers.</strong> If the playset has Kickers, everyone can borrow one to start their first scene.</li>
 <li><strong>Scenes.</strong> Choose <strong>Establish</strong> to set the scene while the others decide how it ends, or <strong>Resolve</strong> to let them set it while you choose. When everyone agrees, an outcome is drawn. Play it out, then tap <strong>Cut!</strong></li>
-<li><strong>Length.</strong> A standard game is four rounds, with the Tilt after round two. The host player can skip ahead to the Tilt after round one, or go to the Aftermath after any round.</li>
-<li><strong>Aftermath.</strong> Each player may give away one facedown outcome, then everyone reveals their ending in turn. The credits offer a story recap to paste into your group chat.</li>
-<li><strong>Let’s Not.</strong> Anyone can pause play to revise a scene, and the app doesn’t say who called it. The host player can undo the last few steps from <strong>Host tools</strong>.</li>
+<li><strong>Starting scenes.</strong> Once you’ve named your character, tap <strong>I’m ready to start</strong>. Act One begins when everyone is ready.</li>
+<li><strong>Length.</strong> A standard game is four rounds, with the Tilt after round two. Between rounds, everyone chooses what happens next: another round, skipping ahead to the Tilt after round one, or the Aftermath. It happens when you all choose the same thing.</li>
+<li><strong>Aftermath.</strong> Each player may give away one facedown outcome, then everyone reveals their ending in turn. The credits offer a story recap to paste into your group chat. To play again, anyone can tap <strong>Pick the next playset</strong>: the same group goes back to the lobby with their seats and tone lines, and the last game’s recap stays there.</li>
+<li><strong>Tone and limits.</strong> At any time, anyone can open <strong>Tone and limits</strong> on their phone and add a line, such as “no spiders”. The shared screen shows every line at the top, without names. Only the writer can remove a line.</li>
+<li><strong>Let’s Not.</strong> Anyone can pause play to revise a scene, and the app doesn’t say who called it. While play is paused, anyone can rewind the last few steps.</li>
+<li><strong>Endings.</strong> Anyone can reveal the next ending for a player whose phone is out of reach.</li>
 <li><strong>Lost a phone?</strong> On the shared screen, open <strong>Help a player rejoin</strong> and choose the player. The code or copied link works once, for 15 minutes, and signs the old device out.</li>
 </ul></section>
 
 <section class="panel" id="rules"><h2>Bad Plan rules</h2>
-<p>The host player can choose Bad Plan rules before the deal. They change three things, aimed at problems players often report with the classic game:</p>
+<p>Bad Plan rules are an option in the lobby. They change three things, aimed at problems players often report with the classic game:</p>
 <ul>
-<li><strong>Limits stay on screen.</strong> Type anything the table wants to keep out of the story, such as romance or jokes about pets. The shared screen shows it, and the playset’s description, for the whole game.</li>
-<li><strong>Each twist hits a pair.</strong> At the Tilt, whoever picks a twist also picks the pair of characters it lands on, so Act Two starts with trouble for someone in particular.</li>
+<li><strong>The description stays on screen.</strong> The playset’s description, and the tone it sets, stays on the shared screen for the whole game, not only during setup.</li>
+<li><strong>Each twist hits a pair.</strong> At the Tilt, whoever picks a twist also picks the pair of characters it lands on, so Act Two starts with trouble for someone in particular. Each pair can take only one twist.</li>
 <li><strong>A Need for Act Two.</strong> At the Tilt, the character whose total is closest to zero, the one in the most trouble, picks one of three leftover Needs and attaches it to any pair. Act Two always has something new to chase.</li>
 </ul></section>
 
 <section class="panel" id="decks"><h2>Import and write decks</h2>
-<p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the lobby on the shared screen and choose the files. They appear in the host player’s deck pickers before the deal.</p>
+<p>A game needs two decks: a <strong>playset</strong>, which supplies relationships and story details, and an <strong>Engine</strong>, which supplies outcomes and endings. To add one, open <strong>Import decks</strong> in the lobby on the shared screen and choose the files. They appear among the posters on every phone before the deal.</p>
 <p><strong>Purchased decks.</strong> Import the print-and-play card PDFs from the 2019 boxed edition of <cite>Fiasco</cite>, one file per deck. The rulebook, board, reference cards, and tuckboxes aren’t decks.</p>
 <p><strong>Your own decks</strong> are plain text files in Markdown, ending in <code>.md</code>. Write them in any text editor, such as TextEdit in plain-text mode or Notepad. The easiest start is a copy of a built-in deck:</p>
 <div class="actions">${templates}</div>
@@ -96,9 +100,9 @@ ${code(`## Look
 <ul>
 <li><strong>Every line is optional</strong>, but Background and Text go together. Colors are written like <code>#141a2e</code>.</li>
 <li><strong>Contrast is checked on import.</strong> The shared screen is read from across a room, so Text needs at least 7:1 contrast with Background and Accent at least 4.5:1. Dark backgrounds with light text work best. Accent colors headings, highlights and the table’s spotlight.</li>
-<li><strong>Poster:</strong> a portrait picture, 2 wide by 3 tall, shown in the lobby, on the host’s deck picker, during setup and in the credits. Leave lettering off it: the app sets the title over the top third, so keep that part calm and dark.</li>
+<li><strong>Poster:</strong> a portrait picture, 2 wide by 3 tall, shown in the lobby on the shared screen and every phone, during setup and in the credits. Leave lettering off it: the app sets the title over the top third, so keep that part calm and dark.</li>
 <li><strong>Backdrop:</strong> a wide 16:9 picture behind the whole shared screen during play. The left 40% is covered by a solid band in your Background color, where the text goes, and the rest is dimmed. Put the interesting part on the right third. It also fills the screen behind the act titles, so keep the middle simple.</li>
-<li><strong>Pictures need https:// addresses</strong>, because an imported deck is only a text file. The shared screen fetches them from that address, so the site hosting them can see that the screen loaded them. Phones fetch the poster only on the host’s deck picker.</li>
+<li><strong>Pictures need https:// addresses</strong>, because an imported deck is only a text file. The shared screen fetches them from that address, so the site hosting them can see that the screen loaded them. Phones fetch posters only in the lobby.</li>
 </ul></section>
 
 <section class="panel" id="engine"><h2>Engine format</h2>

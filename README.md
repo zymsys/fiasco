@@ -15,15 +15,15 @@ The same app runs two ways:
 
 The site's [help page](https://badplan.vicmetcalfe.com/#help) covers the same steps for players, including how to write your own decks.
 
-## Host your first game
+## Start your first game
 
 1. On a computer everyone can see, open the site and choose **Start a new table**. This window is the shared screen: choose **Full screen** and keep it open. Unfinished tables are listed when you return, so you can pick one up later in the same browser.
-2. Invite the group using the couch or Discord instructions below. **The first player to join gets the host controls for seating, dealing, and starting scenes.** If that's you, join first from your phone. The shared screen itself never holds a hand.
-3. Once everyone is seated, choose a playset, the Engine and the rules, then tap **Deal cards** on your phone. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings. The built-in **Bad Plan Engine** is the default. **Classic** rules play the card edition as printed; **Bad Plan** rules are described below.
+2. Invite the group using the couch or Discord instructions below. **Nobody hosts:** every phone has the same controls, and the shared screen itself never holds a hand.
+3. Tap a playset's poster on your phone to put it on the shared screen, with its description. That isn't a vote. Every phone shows what's on the screen with an **I'm in** button, which is the vote; to change it, put another playset up and tap **I'm in** there. The cards are dealt when everyone has agreed to the same playset: a majority isn't enough, and the screen names who the group is waiting for. The playset supplies the relationships and story details. The Engine supplies the outcomes, twists, and endings. Under **Options**, the built-in **Bad Plan Engine** and **Classic** rules are the defaults; **Bad Plan** rules are described below. Changing an option asks everyone to agree again. The shared screen remembers the Engine it last imported or played with, and the rules last chosen, for the next table.
 
 ### On the couch
 
-Everyone scans the code on the shared screen. Neighbors in the cast list share a relationship, and the last player and the first player are neighbors too. Before dealing, the host player can move players earlier or later in the circle or remove a mistaken entry, and anyone can leave.
+Everyone scans the code on the shared screen. Neighbors in the cast list share a relationship, and the last player and the first player are neighbors too. Before dealing, each player can move themselves earlier or later in the circle, and anyone can remove a player who hasn't agreed to a playset, after a confirmation.
 
 During a scene the shared screen shows whose scene it is, who still has to vote, the outcomes each player holds, and the whole circle of relationships in text sized to read from across the room. It asks the display to stay awake while the page is visible.
 
@@ -35,21 +35,23 @@ Keep the shared screen open: it is the game. If you want the group to see it in 
 
 ## What happens after the deal?
 
-- **Build the cast.** On your turn, select a Relationship from your hand and an open pair of neighbors, or pass. Once the circle is complete, attach a Need, Object, or Location to each pair. When naming your character, type a name or tap names from your leftover cards in the order you want. Edit the result or tap **Clear name** to start over, then tap **Save name**. Once everyone has a name, the host taps **Start scenes**.
+- **Build the cast.** On your turn, select a Relationship from your hand and an open pair of neighbors, or pass. Once the circle is complete, attach a Need, Object, or Location to each pair. When naming your character, type a name or tap names from your leftover cards in the order you want. Edit the result or tap **Clear name** to start over, then tap **Save name**. Then tap **I'm ready to start**. Act One begins when everyone is ready.
 - **Borrow a Kicker.** If the playset has Kickers, each player sees them while setting up their first scene.
 - **Play a scene.** If you **Establish**, you set the scene and the other players decide its outcome together. Each of them chooses positive or negative, and the app names who still has to choose. Nothing is drawn until they all agree. If they are split, the app shows who chose what so they can talk it over, and anyone can give way by changing their choice. If you **Resolve**, the others set the scene and you choose the outcome. Once an outcome is drawn, play out the ending and tap **Cut! End the scene**.
-- **Choose the length.** One round gives every player one scene. For a standard game, play four rounds, choose the Tilt between rounds two and three, and go to the Aftermath after round four. To shorten Act One, choose **Skip to the Tilt** after round one. Act Two then starts at round three. The host can go to the Aftermath after any complete round or keep playing extra rounds after round four. Extra rounds replenish the outcome piles when both run out.
-- **Tell the endings.** During Judgment, each player may give a facedown outcome to someone else. The app calculates the Aftermath and seals each ending. Totals are named as on the Aftermath cards: blue for positive, red for negative. In either color, a bigger number is a better ending. In order, tap **Reveal my ending** and tell the group what becomes of your character. The host player can reveal an ending for someone whose phone is out of reach. When the last one is told, the credits offer a **Story recap to share** that you can copy into your group chat.
+- **Choose the length.** One round gives every player one scene. For a standard game, play four rounds, choose the Tilt between rounds two and three, and go to the Aftermath after round four. To shorten Act One, choose **Skip to the Tilt** after round one. Act Two then starts at round three. Between rounds everyone chooses what happens next, and it happens when you all agree. You can go to the Aftermath after any complete round or keep playing extra rounds after round four. Extra rounds replenish the outcome piles when both run out.
+- **Tell the endings.** During Judgment, each player may give a facedown outcome to someone else. The app calculates the Aftermath and seals each ending. Totals are named as on the Aftermath cards: blue for positive, red for negative. In either color, a bigger number is a better ending. In order, tap **Reveal my ending** and tell the group what becomes of your character. Anyone can reveal an ending for someone whose phone is out of reach. When the last one is told, the credits offer a **Story recap to share** that you can copy into your group chat. To play again, anyone can tap **Pick the next playset**: the same group goes back to the lobby with their seats, tone lines and options, and the last game's recap stays available there.
 
 ### Bad Plan rules
 
-The host can choose these before the deal. Each answers a common complaint about the classic game:
+Bad Plan rules are an option in the lobby. Each answers a common complaint about the classic game:
 
-- **Limits stay on screen.** The host can type what the table wants kept out of the story. The shared screen shows it, with the playset's description, all game.
-- **Each twist hits a pair.** At the Tilt, whoever picks a twist also picks the pair of characters it lands on.
+- **The description stays on screen.** The playset's description, and the tone it sets, stays on the shared screen all game.
+- **Each twist hits a pair.** At the Tilt, whoever picks a twist also picks the pair of characters it lands on, and each pair can take only one twist.
 - **A Need for Act Two.** At the Tilt, the character whose total is closest to zero picks one of three leftover Needs and attaches it to any pair, so Act Two always has something new to chase.
 
-Anyone can tap **Let’s Not** to pause and revise a scene. The app doesn’t say who called it. If a mistaken tap needs taking back, the host player opens **Host tools** and chooses **Undo this step**. It rewinds the last recorded step, up to ten in a row, and works during a pause.
+**Tone and limits** is on every phone, all game. Anyone can add a line, such as "no spiders", and the shared screen shows every line at the top, without names. Only the writer can remove a line.
+
+Anyone can tap **Let’s Not** to pause and revise a scene. The app doesn’t say who called it. While play is paused, anyone can tap **Rewind this step** to take back the last recorded step, up to ten in a row.
 
 <details>
 <summary>How does the app handle ties and exhausted cards?</summary>
@@ -60,7 +62,7 @@ At the Tilt, players tied for the strongest positive total choose the positive t
 
 ## Bring your own decks
 
-In the lobby on the shared screen, expand **Import decks** and select one or more deck files. The imported titles appear in the host player's deck pickers before the deal. Imported decks stay in that browser. Phones only receive the cards dealt to them, and nothing is uploaded.
+In the lobby on the shared screen, expand **Import decks** and select one or more deck files. The imported titles appear among the posters on every phone before the deal. Imported decks stay in that browser. Phones only receive the cards dealt to them, and nothing is uploaded.
 
 **Purchased PDFs.** The converter supports the 2019 English, 14-page print-and-play card sheets. It has been tested with Poppleton Mall, Dragon Slayers, Tales from Suburbia, and the Fiasco Engine. Select the card PDFs themselves. The rulebook, board, reference sheets, and tuckboxes use different layouts.
 

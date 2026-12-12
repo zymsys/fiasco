@@ -44,7 +44,45 @@ html.backdrop header{border-color:transparent}
 .poster img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
 .poster figcaption{position:absolute;inset:0 0 auto;padding:.9rem .8rem 2.6rem;background:linear-gradient(var(--pb,#000) 0,color-mix(in srgb,var(--pb,#000) 70%,transparent) 55%,transparent);color:var(--pt,#fff);font:800 clamp(1.1rem,2vw,1.9rem)/1 "Barlow Condensed","Avenir Next Condensed",Impact,sans-serif;text-transform:uppercase;text-align:center;text-wrap:balance}
 .about.has-poster{display:grid;grid-template-columns:minmax(8rem,13rem) 1fr;gap:1.4rem;align-items:start}
-.marquee{grid-column:1/-1}.marquee ul{list-style:none;padding:0;margin:.6rem 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:.6rem}.marquee .poster figcaption{font-size:.8rem;padding:.4rem .3rem 1.2rem}html.tv .marquee{margin-top:.6rem}
-.deal-poster{max-width:11rem}
+.marquee{grid-column:1/-1}.marquee .poster figcaption{font-size:.8rem;padding:.4rem .3rem 1.2rem}html.tv .marquee{margin-top:.6rem}
 .credits-poster{float:right;width:min(12rem,30%);margin:0 0 1rem 1.5rem}
 form>*{min-width:0}form select{width:100%}
+/* The lobby's deck picker. Tiles are posters; the names under each say who wants it, with a tick once they're in. */
+.tiles,.marquee ul{list-style:none;padding:0;margin:.6rem 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.7rem}
+button.tile{display:block;width:100%;padding:0;border:3px solid transparent;border-radius:11px;background:none;min-height:0}button.tile.chosen,button.tile[aria-pressed=true]{border-color:var(--gold)}
+.plain-tile{display:grid;place-items:center;aspect-ratio:2/3;padding:.5rem;border-radius:8px;background:var(--lift);color:var(--paper);font-weight:800;text-align:center}
+.fans{margin:.25rem 0 0;font-size:.85rem;color:var(--gold);font-weight:700;line-height:1.2}
+.in{display:inline-block;margin-left:.4rem;padding:0 .5em;border-radius:99px;background:var(--water);color:var(--ink);font-size:.8em;font-weight:800}
+.preview{display:grid;grid-template-columns:minmax(8rem,12rem) 1fr;gap:1.2rem;align-items:start;margin:0 0 1rem}
+#tone{margin-top:1.6rem}#tone li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem}
+.tile .poster figcaption{font-size:clamp(.75rem,3.2vw,1rem);overflow-wrap:normal;word-break:normal;hyphens:manual;padding:.45rem .3rem 1.3rem}
+.tonebar{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .6rem;margin:0 0 1rem;padding:.45rem .8rem;border-left:4px solid #ffb3b0;background:var(--lift);border-radius:4px;font-size:1.05rem}
+.tonebar strong{color:#ffb3b0;margin-right:.2rem}.tonebar span:not(:last-child)::after{content:"·";margin-left:.6rem;color:var(--muted)}
+/* The shared screen's lobby fits one screen: a narrow column for the code and cast, and the posters beside it. */
+.tvlobby{display:grid;grid-template-columns:minmax(14rem,19rem) 1fr;grid-template-rows:auto 1fr;gap:.4rem 2.2rem}
+.tvlobby .top{grid-column:1/-1}.tvlobby .top .lead:empty{display:none}.tvlobby h1{font-size:clamp(2rem,3.4vw,3rem)}.tvlobby .top .status{margin:0}
+.tvlobby aside .ticket{padding:.8rem}.tvlobby aside .ticket img{width:100%}.tvlobby aside .ticket figcaption{margin-top:.5rem;padding-top:.5rem;font-size:.9rem}
+.tvlobby aside h2{font-size:1.2rem;margin-top:.8rem}.tvlobby aside .roster li{padding:.3rem 0;font-size:.95rem}.tvlobby aside .actions{margin:.6rem 0}
+.wall{position:relative}.wall ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.2rem,13vh),1fr));gap:.6rem}
+.wall .tile .poster figcaption{font-size:.85rem;padding:.4rem .3rem 1.2rem}.wall .fans{font-size:.8rem}
+.wall .preview{position:absolute;inset:0 0 auto;z-index:1;margin:0;padding:1.2rem;border-radius:10px;background:var(--night);box-shadow:0 .6rem 2rem #000a;border:1px solid var(--line)}
+@media(max-width:900px){.tvlobby{display:block}.tvlobby aside{max-width:22rem}}
+.tvlobby aside .ticket img{width:min(100%,30vh)}.tvlobby .top .stage{margin-bottom:.2rem}.tvlobby h1{margin-bottom:.3rem}
+.wall ul{grid-template-columns:repeat(auto-fill,minmax(min(7rem,11.5vh),1fr))}
+/* Titles scale with the poster, so the longest word fits at any size. */
+.poster{container-type:inline-size}.poster figcaption,.wall .tile .poster figcaption,.tile .poster figcaption,.marquee .poster figcaption{font-size:clamp(.55rem,12.5cqi,2.2rem);overflow-wrap:normal;word-break:normal}
+.tvlobby[data-n="4"] aside .ticket img,.tvlobby[data-n="5"] aside .ticket img{width:min(100%,20vh)}
+/* Once someone picks, their playset takes the stage on the shared screen: poster, description and who wants it. */
+.feature{display:grid;grid-template-columns:minmax(10rem,min(38%,40vh)) 1fr;gap:1.6rem;align-items:start}
+.feature h2{font-size:clamp(1.6rem,2.6vw,2.6rem);margin-bottom:.3rem}.feature p{font-size:1.15rem;line-height:1.45}.feature .fans{font-size:1.1rem;margin-bottom:.8rem}
+.wall .also{font-size:1.1rem;margin:1.2rem 0 .5rem}
+.wall ul.strip{grid-template-columns:repeat(auto-fill,minmax(min(5rem,9vh),1fr))}.wall ul.strip .fans{font-size:.75rem}
+.wall ul.strip.teaser{max-height:calc(9vh * 1.5 + 1rem);overflow:hidden}
+.feature{grid-template-columns:minmax(9rem,min(32%,30vh)) 1fr}
+button.tile.voted{box-shadow:0 0 0 3px var(--water)}.onscreen{border-left:4px solid var(--gold);padding-left:1rem}.onscreen .stage{margin:0}
+/* The phone's lobby dock: pinned to the top, always the same height. */
+.dock{position:sticky;top:0;z-index:3;margin:1rem 0 0;padding:.7rem .9rem;height:13.5rem;display:flex;flex-direction:column;gap:.4rem;background:var(--night);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;box-shadow:0 .5rem 1rem #0007}
+.dock-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.dock-head h2{font-size:1.2rem;margin:0}.dock-head .stage{margin:0;font-size:.85rem}.dock-head>button{flex:none}
+.dock-about{flex:1;min-height:0;overflow-y:auto;font-size:.95rem}.dock-about p{font-size:.95rem;margin-bottom:.5rem}
+.in-now{margin:0 0 0 auto;color:var(--water);font-weight:800;white-space:nowrap}
+.ready-dock{height:10.5rem}.ready-dock .dock-about .muted{margin:0 0 .2rem;font-size:.85rem}.ready-dock .twists li{padding:.1rem 0}

@@ -15,7 +15,7 @@ Play adventurers, townsfolk, monsters, patrons or anyone else in a classic fanta
   Name: Brightshield
 - CLASS CONFLICT A wizard with one spell left and the warrior who wants “the fire one”
   Name: Ashstaff
-- CLASS CONFLICT A healer and the fighter who treats healing as permission
+- CLASS CONFLICT A healer and the fighter who gets hurt on purpose, because healing is free
   Name: Fernhollow
 - OLD BUSINESS A retired adventurer and the apprentice wearing their old armour
   Name: Stonebeard

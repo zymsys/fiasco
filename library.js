@@ -105,7 +105,8 @@ export function parseDeck(markdown) {
 }
 
 // The decks a table can deal from. Built-in decks ship with the app; imported ones live with the host screen.
-export const library = {sets:new Map(), engines:new Map(), builtIn:new Set()};
+// preferredEngine and preferredRules are the shared screen's last imported or chosen ones. New tables start with them.
+export const library = {sets:new Map(), engines:new Map(), builtIn:new Set(), preferredEngine:'', preferredRules:''};
 const shelf = deck => deck.type === 'engine' ? library.engines : library.sets;
 
 export function addBuiltIn(markdown) {

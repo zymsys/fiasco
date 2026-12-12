@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import './decks.js';
 import {addPlayer, act, newRoom, reseat, view, library} from '../game.js';
 
+// Nobody hosts: someone puts a playset on the screen, everyone says they're in, and the deal follows.
+function dealAll(g, playset = 'Last Broadcast', options) {
+  if (options) act(g,0,{type:'options',...options});
+  const {engine,rules} = view(g,-1).options;
+  act(g,0,{type:'show',playset});
+  g.players.forEach((_,i) => act(g,i,{type:'ready',on:true,playset,engine,rules}));
+}
+const everyoneReady = g => g.players.forEach((_,i) => act(g,i,{type:'ready',on:true}));
+const agree = (g, choice) => { const round = g.round; g.players.forEach((_,i) => act(g,i,{type:'next',choice,round})); };
+
 test('saved hands get their own leftover card names during character setup', () => {
   const g = newRoom();
   addPlayer(g,'Host');
@@ -21,7 +31,7 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
   test(n+' seats play rounds '+rounds.join(', ')+' and the epilogue', () => {
     const g = newRoom();
     for (let i=0;i<n;i++) addPlayer(g,'Seat '+i);
-    act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
+    dealAll(g);
     assert.equal(g.players.flatMap(p=>p.hand).length,library.sets.get('Last Broadcast').cards.length);
     assert.equal(view(g,-1).hand,undefined);
     let steps = 0;
@@ -33,7 +43,7 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
     assert.ok(g.edges.every(e=>e.relationship && e.detail));
     assert.equal(g.edges.filter(e=>e.detail.kind==='Need').length,n === 3 ? 1:2);
     for (let i=0;i<n;i++) act(g,i,{type:'name',name:'Character '+i});
-    act(g,0,{type:'scenes'});
+    everyoneReady(g);
     for (const r of rounds) {
       assert.equal(g.round,r);
       if (r === 3) {
@@ -59,12 +69,14 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
       }
       assert.equal(g.phase,'break');
       if (r === 1 && rounds[1] === 3) {
-        assert.throws(()=>act(g,1,{type:'skipToTilt'}),/first player/);
-        act(g,0,{type:'skipToTilt'});
+        act(g,1,{type:'next',choice:'skipToTilt'});
+        assert.equal(g.phase,'break');
+        assert.deepEqual(view(g,-1).plan,{1:'skipToTilt'});
+        agree(g,'skipToTilt');
         assert.equal(view(g,-1).choices.flatMap(o=>o.cards).length,n);
       } else {
-        if (r > 1) assert.throws(()=>act(g,0,{type:'skipToTilt'}));
-        act(g,0,{type:r===rounds.at(-1)?'finish':'continue'});
+        if (r > 1) assert.throws(()=>act(g,0,{type:'next',choice:'skipToTilt'}),/choices/);
+        agree(g,r===rounds.at(-1)?'finish':'continue');
       }
     }
     const gift=view(g,0).owned.find(c=>!c.shown);
@@ -78,12 +90,27 @@ for (const [n, rounds] of [[3,[1]],[3,[1,3]],[4,[1,2,3,4]],[5,[1,2,3,4,5,6,7]]])
       assert.equal(sealed.done,false);
       assert.deepEqual(sealed.endings.map(e=>'text' in e),g.endings.map((_,i)=>i<shown));
       const next = sealed.endings[shown].seat;
-      const other = [1,2].find(s=>s!==next);
-      assert.throws(()=>act(g,other,{type:'reveal'}),/another player/);
-      act(g,shown%2 ? 0 : next,{type:'reveal'});
+      // Anyone can reveal the next ending, for a player whose phone is out of reach.
+      act(g,shown%2 ? (next+1)%n : next,{type:'reveal'});
     }
     assert.equal(view(g,-1).done,true);
     assert.throws(()=>act(g,0,{type:'reveal'}),/Every ending/);
+    // After the credits, anyone takes the same group back to pick the next playset. The last game's recap comes along.
+    const tokens = g.players.map(p=>p.token), endings = g.endings.map(e=>e.text);
+    act(g,n-1,{type:'tone',text:'No spiders'});
+    act(g,1,{type:'again'});
+    const lobby = view(g,0);
+    assert.equal(lobby.phase,'lobby');
+    assert.deepEqual(g.players.map(p=>p.token),tokens);
+    assert.ok(g.players.every(p=>!p.hand.length && !p.outcomes.length && !p.character && !p.ready));
+    assert.deepEqual(lobby.tone.map(t=>t.text),['No spiders']);
+    assert.equal(lobby.previous.playset,'Last Broadcast');
+    assert.deepEqual(lobby.previous.endings.map(e=>e.text),endings);
+    assert.equal(lobby.look,null);
+    assert.throws(()=>act(g,0,{type:'again'}),/Finish the Aftermath/);
+    dealAll(g);
+    assert.equal(g.phase,'relationships');
+    assert.equal(view(g,0).previous,null);
   });
 }
 
@@ -91,13 +118,13 @@ function table(n, upTo = 'scene', rules) {
   const g = newRoom();
   for (let i=0;i<n;i++) addPlayer(g,'Seat '+i);
   if (upTo === 'lobby') return g;
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine',rules,limits:'No jokes about pets.'});
+  dealAll(g,'Last Broadcast',rules ? {rules} : undefined);
   while (['relationships','details'].includes(g.phase)) {
     const card = view(g,g.turn).hand.find(c=>c.pairs.length);
     act(g,g.turn,card ? {type:'place',card:card.id,edge:card.pairs[0]}:{type:'pass'});
   }
   for (let i=0;i<n;i++) act(g,i,{type:'name',name:'Character '+i});
-  act(g,0,{type:'scenes'});
+  everyoneReady(g);
   return g;
 }
 
@@ -130,15 +157,15 @@ test('an Establish outcome is drawn only when every other player agrees', () => 
   assert.ok(!JSON.stringify(tv.players).includes('value'));
 });
 
-test('the host can rewind mistaken steps, even during a pause, without changing who holds each seat', () => {
+test('anyone can rewind during a Let’s Not, without changing who holds each seat', () => {
   const g = table(3);
   const tokens = g.players.map(p=>p.token);
   assert.equal(view(g,1).undo,'');
-  assert.match(view(g,0).undo,/Act One begins/);
   act(g,0,{type:'mode',mode:'Resolve'});
-  assert.throws(()=>act(g,1,{type:'undo'}),/first player/);
+  assert.throws(()=>act(g,1,{type:'undo'}),/Let’s Not/);
   act(g,2,{type:'pause'});
-  act(g,0,{type:'undo'});
+  assert.match(view(g,1).undo,/chose to Resolve/);
+  act(g,1,{type:'undo'});
   assert.equal(g.mode,'');
   assert.equal(g.paused,true);
   act(g,1,{type:'resume'});
@@ -146,7 +173,8 @@ test('the host can rewind mistaken steps, even during a pause, without changing 
   act(g,1,{type:'outcome',sign:'positive'});
   act(g,2,{type:'outcome',sign:'positive'});
   assert.equal(view(g,0).players[0].positive,1);
-  act(g,0,{type:'undo'});
+  act(g,1,{type:'pause'});
+  act(g,2,{type:'undo'});
   const back = view(g,2);
   assert.equal(back.drawn,'');
   assert.equal(back.players[0].positive,0);
@@ -158,9 +186,12 @@ test('the host can rewind mistaken steps, even during a pause, without changing 
 
 test('rewinding the deal returns everyone to the lobby with empty hands', () => {
   const g = table(3,'lobby');
+  act(g,0,{type:'pause'});
   assert.throws(()=>act(g,0,{type:'undo'}),/nothing to undo/);
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
-  act(g,0,{type:'undo'});
+  act(g,0,{type:'resume'});
+  dealAll(g);
+  act(g,1,{type:'pause'});
+  act(g,1,{type:'undo'});
   assert.equal(g.phase,'lobby');
   assert.ok(g.players.every(p=>!p.hand.length));
   assert.equal(view(g,0).playset,undefined);
@@ -168,21 +199,74 @@ test('rewinding the deal returns everyone to the lobby with empty hands', () => 
   assert.equal(view(g,-1).players.length,4);
 });
 
-test('the host arranges the lobby circle and anyone can leave before the deal', () => {
+test('players arrange themselves in the circle, and anyone not yet in can be removed', () => {
   const g = table(4,'lobby');
   const names = () => view(g,-1).players.map(p=>p.name);
-  act(g,0,{type:'move',who:1,by:1});
+  act(g,1,{type:'move',by:1});
   assert.deepEqual(names(),['Seat 0','Seat 2','Seat 1','Seat 3']);
-  assert.throws(()=>act(g,0,{type:'move',who:1,by:-1}),/cannot move/);
-  assert.throws(()=>act(g,0,{type:'move',who:3,by:1}),/cannot move/);
-  assert.throws(()=>act(g,1,{type:'move',who:2,by:1}),/first player/);
-  assert.throws(()=>act(g,1,{type:'remove',who:2}),/Only the host/);
-  act(g,3,{type:'remove',who:3});
-  act(g,0,{type:'remove',who:1});
-  assert.deepEqual(names(),['Seat 0','Seat 1']);
-  addPlayer(g,'Seat 2');
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
+  act(g,0,{type:'move',by:1});
+  assert.deepEqual(names(),['Seat 2','Seat 0','Seat 1','Seat 3']);
+  assert.throws(()=>act(g,3,{type:'move',by:1}),/cannot move/);
+  const {engine,rules} = view(g,-1).options;
+  act(g,3,{type:'ready',on:true,playset:'Last Broadcast',engine,rules});
+  assert.throws(()=>act(g,0,{type:'remove',who:3}),/only leave by themselves/);
+  // Moving changes the circle, so everyone checks in again.
+  act(g,2,{type:'move',by:-1});
+  assert.equal(view(g,-1).players[3].ready,false);
+  act(g,0,{type:'remove',who:3});
+  assert.match(g.events.at(-1).text,/removed by Seat 2/);
+  act(g,1,{type:'remove',who:1});
+  assert.deepEqual(names(),['Seat 2','Seat 0']);
+  addPlayer(g,'Seat 4');
+  dealAll(g);
   assert.throws(()=>act(g,0,{type:'remove',who:1}),/already changed/);
+});
+
+test('the deal waits until everyone is in on the same playset, and any change of options checks everyone out', () => {
+  const g = table(3,'lobby');
+  const opts = () => view(g,-1).options;
+  const inFor = (seat, playset) => act(g,seat,{type:'ready',on:true,playset,...opts()});
+  // Putting a playset on the screen is not a vote, even for the one who put it there.
+  act(g,0,{type:'show',playset:'Last Broadcast'});
+  assert.equal(view(g,1).spotlight,'Last Broadcast');
+  assert.ok(view(g,-1).players.every(p=>!p.ready && !p.pick));
+  inFor(0,'Last Broadcast'); inFor(1,'Last Broadcast');
+  act(g,2,{type:'show',playset:'Doing Time, Badly'});
+  inFor(2,'Doing Time, Badly');
+  // Two to one is not a decision. Nobody deals until the group agrees.
+  assert.equal(g.phase,'lobby');
+  assert.deepEqual(view(g,-1).players.map(p=>[p.pick,p.ready]),[['Last Broadcast',true],['Last Broadcast',true],['Doing Time, Badly',true]]);
+  // The holdout talks the others round. Saying you're in for another playset moves your vote.
+  inFor(0,'Doing Time, Badly');
+  assert.deepEqual(view(g,-1).players[0],{...view(g,-1).players[0],pick:'Doing Time, Badly',ready:true});
+  act(g,1,{type:'ready',on:false});
+  assert.deepEqual([view(g,-1).players[1].pick,view(g,-1).players[1].ready],['',false]);
+  act(g,2,{type:'options',rules:'badplan'});
+  assert.ok(view(g,-1).players.every(p=>!p.ready));
+  assert.throws(()=>act(g,0,{type:'ready',on:true,playset:'Doing Time, Badly',engine:'Bad Plan Engine',rules:'classic'}),/choices changed/);
+  for (const i of [0,1]) inFor(i,'Doing Time, Badly');
+  assert.equal(g.phase,'lobby');
+  inFor(2,'Doing Time, Badly');
+  assert.equal(g.phase,'relationships');
+  assert.equal(g.playset,'Doing Time, Badly');
+  assert.equal(view(g,-1).rules,'badplan');
+  assert.match(g.events.at(-1).text,/Everyone is in/);
+});
+
+test('anyone can add an anonymous tone line at any time, and only its writer can take it back', () => {
+  const g = table(3);
+  act(g,1,{type:'tone',text:'No spiders'});
+  act(g,2,{type:'pause'});
+  act(g,0,{type:'tone',text:'Keep it silly'});
+  assert.deepEqual(view(g,-1).tone.map(t=>t.text),['No spiders','Keep it silly']);
+  assert.deepEqual(view(g,1).tone.map(t=>t.mine),[true,false]);
+  assert.ok(!JSON.stringify(view(g,2)).includes('Seat 1 added'));
+  assert.match(g.events.at(-1).text,/^Someone added/);
+  const spiders = view(g,1).tone[0].n;
+  assert.throws(()=>act(g,0,{type:'untone',n:spiders}),/your own/);
+  act(g,1,{type:'untone',n:spiders});
+  assert.deepEqual(view(g,-1).tone.map(t=>t.text),['Keep it silly']);
+  assert.throws(()=>act(g,0,{type:'tone',text:'  '}),/between 1 and 100/);
 });
 
 test('announcements describe public play without revealing an early vote or who paused', () => {
@@ -215,7 +299,7 @@ test('the playset description is shown while the table is set up, then put away'
   library.sets.set('Described',{...deck,name:'Described',description:['A station on its final night.']});
   try {
     assert.deepEqual(view(g,-1).about,[]);
-    act(g,0,{type:'start',playset:'Described',engine:'Bad Plan Engine'});
+    dealAll(g,'Described');
     assert.deepEqual(view(g,-1).about,['A station on its final night.']);
     while (['relationships','details'].includes(g.phase)) {
       const card = view(g,g.turn).hand.find(c=>c.pairs.length);
@@ -223,7 +307,7 @@ test('the playset description is shown while the table is set up, then put away'
     }
     for (let i=0;i<3;i++) act(g,i,{type:'name',name:'Character '+i});
     assert.deepEqual(view(g,-1).about,['A station on its final night.']);
-    act(g,0,{type:'scenes'});
+    everyoneReady(g);
     assert.deepEqual(view(g,-1).about,[]);
   } finally { library.sets.delete('Described'); }
 });
@@ -250,7 +334,7 @@ test('every player can borrow a Kicker for their first scene, but not later', ()
   act(g,2,{type:'mode',mode:'Resolve'});
   act(g,2,{type:'outcome',sign:'negative'});
   act(g,2,{type:'cut'});
-  act(g,0,{type:'continue'});
+  agree(g,'continue');
   assert.deepEqual(view(g,0).kickers,[]);
 });
 
@@ -269,10 +353,9 @@ test('a bigger total never gets a worse ending than a smaller one', () => {
 test('classic rules ignore Bad Plan options and keep the Tilt as printed', () => {
   const g = table(3);
   assert.equal(view(g,-1).rules,'classic');
-  assert.equal(view(g,-1).limits,'');
   assert.deepEqual(view(g,-1).about,[]);
   playRound(g);
-  act(g,0,{type:'skipToTilt'});
+  agree(g,'skipToTilt');
   assert.equal(view(g,-1).needChoice,null);
   for (const o of view(g,-1).choices) act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id});
   assert.equal(g.phase,'scene');
@@ -283,22 +366,23 @@ test('Bad Plan rules aim each twist at a pair and add a Need for Act Two', () =>
   const g = table(3,'scene','badplan');
   const tv = view(g,-1);
   assert.equal(tv.rules,'badplan');
-  assert.equal(tv.limits,'No jokes about pets.');
   assert.ok(tv.about.length);
   playRound(g);
-  act(g,0,{type:'skipToTilt'});
+  agree(g,'skipToTilt');
   const need = view(g,-1).needChoice;
   assert.ok(need.cards.length > 0 && need.cards.length <= 3);
   assert.ok(need.cards.every(c=>c.kind === 'Need'));
   // Totals are +1..5, -1..5 and +1..5: whoever is closest to zero chooses.
   const least = Math.min(...g.players.map(p=>Math.abs(p.outcomes.reduce((v,c)=>v+(c.sign==='positive'?c.value:-c.value),0))));
   assert.ok(need.seats.length >= 1 && need.seats.every(s=>Math.abs(g.players[s].outcomes.reduce((v,c)=>v+(c.sign==='positive'?c.value:-c.value),0)) === least));
-  for (const o of view(g,-1).choices) {
-    assert.throws(()=>act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id}),/pair/);
-    act(g,o.seats[0],{type:'tilt',sign:o.sign,card:o.cards[0].id,edge:1});
-  }
+  const [first, second] = view(g,-1).choices;
+  assert.throws(()=>act(g,first.seats[0],{type:'tilt',sign:first.sign,card:first.cards[0].id}),/pair/);
+  act(g,first.seats[0],{type:'tilt',sign:first.sign,card:first.cards[0].id,edge:1});
+  // One twist per pair.
+  assert.throws(()=>act(g,second.seats[0],{type:'tilt',sign:second.sign,card:second.cards[0].id,edge:1}),/already has a twist/);
+  act(g,second.seats[0],{type:'tilt',sign:second.sign,card:second.cards[0].id,edge:0});
   assert.equal(g.phase,'tilt');
-  assert.ok(g.tilt.every(c=>c.edge === 1));
+  assert.deepEqual(g.tilt.map(c=>c.edge),[1,0]);
   const other = [0,1,2].find(s=>!need.seats.includes(s));
   if (other !== undefined) assert.throws(()=>act(g,other,{type:'need',card:need.cards[0].id,edge:2}),/closest to zero/);
   act(g,need.seats[0],{type:'need',card:need.cards[0].id,edge:2});
@@ -307,6 +391,7 @@ test('Bad Plan rules aim each twist at a pair and add a Need for Act Two', () =>
   assert.equal(view(g,-1).extraNeed.text,need.cards[0].text);
   assert.ok(g.players.every(p=>!p.hand.some(c=>c.id===need.cards[0].id)));
   assert.match(g.events.at(-1).text,/Act Two begins/);
+  act(g,2,{type:'pause'});
   act(g,0,{type:'undo'});
   assert.equal(g.phase,'tilt');
   assert.equal(view(g,-1).extraNeed,null);
@@ -316,8 +401,45 @@ test('the lobby lists posters, and the dealt playset dresses the table', () => {
   const g = table(3,'lobby');
   const lobby = view(g,0);
   assert.equal(lobby.look,null);
-  assert.equal(lobby.posters['Last Broadcast'].src,'art/last-broadcast-poster.webp');
-  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
+  const deck = lobby.decks.find(d=>d.name === 'Last Broadcast');
+  assert.equal(deck.poster.src,'art/last-broadcast-poster.webp');
+  assert.equal(deck.about.length,1);
+  dealAll(g);
   assert.deepEqual(view(g,-1).look,library.sets.get('Last Broadcast').look);
-  assert.deepEqual(view(g,-1).posters,{});
+  assert.deepEqual(view(g,-1).decks,[]);
+});
+
+test('tables offer the screen’s preferred Engine, and a change of default takes everyone out', () => {
+  const engine = library.engines.get('Bad Plan Engine');
+  library.engines.set('House Engine',{...engine,name:'House Engine'});
+  try {
+    const g = table(3,'lobby');
+    assert.equal(view(g,-1).options.engine,'Bad Plan Engine');
+    for (const i of [0,1]) act(g,i,{type:'ready',on:true,playset:'Last Broadcast',engine:'Bad Plan Engine',rules:'classic'});
+    // The screen imports another Engine. The open lobby follows it, and nobody is in for a game they didn't see.
+    library.preferredEngine = 'House Engine';
+    assert.equal(view(g,-1).options.engine,'House Engine');
+    assert.ok(view(g,-1).players.every(p=>!p.ready));
+    for (const i of [0,1,2]) act(g,i,{type:'ready',on:true,playset:'Last Broadcast',engine:'House Engine',rules:'classic'});
+    assert.equal(g.engineDeck.name,'House Engine');
+    // An Engine picked in Options stays, whatever the default does.
+    const h = table(3,'lobby');
+    act(h,0,{type:'options',engine:'Bad Plan Engine'});
+    assert.equal(view(h,-1).options.engine,'Bad Plan Engine');
+    // A preference that is no longer installed falls back to the built-in Engine.
+    library.preferredEngine = 'Gone Engine';
+    assert.equal(table(3,'lobby') && view(table(3,'lobby'),-1).options.engine,'Bad Plan Engine');
+  } finally { library.engines.delete('House Engine'); library.preferredEngine = ''; }
+});
+
+test('tables start with the screen’s preferred rules, Classic at first', () => {
+  try {
+    assert.equal(view(table(3,'lobby'),-1).options.rules,'classic');
+    library.preferredRules = 'badplan';
+    const g = table(3,'lobby');
+    assert.equal(view(g,-1).options.rules,'badplan');
+    act(g,0,{type:'options',rules:'classic'});
+    library.preferredRules = 'badplan';
+    assert.equal(view(g,-1).options.rules,'classic');
+  } finally { library.preferredRules = ''; }
 });

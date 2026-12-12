@@ -1,7 +1,7 @@
 import {sealer, relayUrl, RelayLink} from './channel.js';
 
 // A phone's connection to the shared screen. Requests get replies; the host also pushes each new view.
-export async function joinTable({base,id,key,token,onState,onStatus}) {
+export async function joinTable({base,id,key,token,onState,onStatus,onBuild = () => {}}) {
   const sealed = await sealer(key);
   const pending = new Map();
   let count = 0, host = false;
@@ -19,6 +19,7 @@ export async function joinTable({base,id,key,token,onState,onStatus}) {
     if (typeof m.data !== 'string') return;
     let message;
     try { message = JSON.parse(await sealed.open(m.data)); } catch { return; }
+    if (message.build) onBuild(message.build);
     if (message.state) return onState(message.state);
     const waiting = pending.get(message.n);
     if (!waiting) return;

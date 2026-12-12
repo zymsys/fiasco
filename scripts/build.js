@@ -22,11 +22,13 @@ const builtInDecks = {
 };
 // File names carry a content hash, so a page and its scripts always come from the same build,
 // even while a new version is still reaching every server.
+// Each build gets an id. The shared screen sends its id to phones, and a phone running a different build offers to reload.
+const buildId = Date.now().toString(36);
 const result = await build({
   entryPoints:['public/app.js','public/style.css'],
   bundle:true,splitting:true,format:'esm',target:'es2022',platform:'browser',
   outdir:out,entryNames:'[name]-[hash]',chunkNames:'chunks/[name]-[hash]',minify:true,sourcemap:true,
-  plugins:[builtInDecks],logLevel:'warning',metafile:true,
+  plugins:[builtInDecks],logLevel:'warning',metafile:true,define:{__BUILD__:JSON.stringify(buildId)},
 });
 const built = Object.entries(result.metafile.outputs).filter(([,o]) => o.entryPoint).map(([path]) => path.slice(out.length+1));
 const named = ext => built.find(f => f.endsWith(ext));

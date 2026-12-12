@@ -70,7 +70,10 @@ export class Tables {
       const sameVote = action.type === 'outcome' && room.phase === 'scene' && room.mode === 'Establish'
         && room.round === action.round && room.turn === action.turn && !room.drawn;
       const naming = action.type === 'name' && room.phase === 'characters';
-      check(room.rev === action.rev || sameVote || naming || action.type === 'pause','The table has changed. Check the screen and try again.');
+      // Everyone shows playsets, checks in, writes tone lines and chooses what happens next at the same time.
+      // Each of these says what it agrees to, so it needn't be refused when someone else got in first.
+      const together = ['show','ready','tone','untone','next'].includes(action.type);
+      check(room.rev === action.rev || sameVote || naming || together || action.type === 'pause','The table has changed. Check the screen and try again.');
       act(updated,seat,action);
     } else throw Error('Unknown request.');
     updated.rev++;
