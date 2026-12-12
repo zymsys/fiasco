@@ -138,3 +138,10 @@ Play technicians, executives, customers, consultants or anyone unlucky enough to
 - Lighthouse has won an industry award before anyone has seen it work. Your character and someone else’s must accept it on live television tonight. What do you say it does?
 - The floor plan for after the launch has no basement on it. Your character and someone else’s have just found it on the printer. Which of you goes upstairs?
 - Lighthouse began as something your character rigged up to dodge a chore. Someone else’s character has been told to demonstrate it tomorrow. Do you warn them?
+
+## Look
+- Poster: art/have-you-tried-turning-it-off-poster.webp
+- Backdrop: art/have-you-tried-turning-it-off-backdrop.webp
+- Background: #0f1619
+- Text: #e9f3ef
+- Accent: #8fe388

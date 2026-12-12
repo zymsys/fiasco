@@ -31,6 +31,9 @@ const result = await build({
 const built = Object.entries(result.metafile.outputs).filter(([,o]) => o.entryPoint).map(([path]) => path.slice(out.length+1));
 const named = ext => built.find(f => f.endsWith(ext));
 for (const file of ['pdf.min.mjs','pdf.worker.min.mjs']) await copyFile(join('node_modules/pdfjs-dist/build',file),join(out,'vendor',file));
+// Built-in decks' posters and backdrops ship beside the app, so they are cached for offline play too.
+await mkdir(join(out,'art'),{recursive:true});
+for (const file of await readdir('decks/art').catch(() => [])) if (/\.(webp|png|jpg)$/.test(file)) await copyFile(join('decks/art',file),join(out,'art',file));
 for (const file of await readdir('public')) if (!/\.(js|css|html)$/.test(file) || file === 'sw.js') await copyFile(join('public',file),join(out,file));
 const page = (await readFile('public/index.html','utf8')).replace('src="app.js"','src="'+named('.js')+'"').replace('href="style.css"','href="'+named('.css')+'"');
 if (!page.includes(named('.js')) || !page.includes(named('.css'))) throw Error('index.html no longer names app.js and style.css.');

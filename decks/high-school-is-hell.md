@@ -138,3 +138,10 @@ Play students, teachers, hunters, witches, monsters or ordinary townsfolk, in an
 - A spell meant to make the Formal unforgettable has gone off early: nobody decorating the gym can leave until a secret is told. Your character knows whose. Who is beside you?
 - The principal is presenting an award for last week’s heroic rescue. Your character and someone else’s know it was an accident. Which of you is called to the stage?
 - The monster everyone feared wants your character’s help with its homework. Someone else’s character has announced its defeat and is on the way over. What do you hide first?
+
+## Look
+- Poster: art/high-school-is-hell-poster.webp
+- Backdrop: art/high-school-is-hell-backdrop.webp
+- Background: #150f22
+- Text: #f2eefa
+- Accent: #c6f06a

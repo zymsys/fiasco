@@ -138,3 +138,10 @@ Play investigators, ghosts, customers, skeptics or anyone else caught in the mes
 - A customer wants a refund because they miss their ghost. Your character and someone else’s gave them different stories about where it went. Which story was true?
 - Every ghost in the Marguerite is suddenly terrified of something in the lobby. Your character brought it in, and someone else’s character has just noticed. What is it?
 - A ghost has offered the firm a fortune to remove the living from its house. Your character said yes. Someone else’s promised the family they can stay. Who tells the ghost?
+
+## Look
+- Poster: art/who-you-gonna-blame-poster.webp
+- Backdrop: art/who-you-gonna-blame-backdrop.webp
+- Background: #10161a
+- Text: #eef6ee
+- Accent: #a6f08c

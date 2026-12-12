@@ -138,3 +138,10 @@ Invent your band, its genre, its tribute act and the Hit: the one song anyone re
 - The bill for the new stage show is due before the doors open. Your character and someone else’s each approved half of it without telling the other. Which of you signs?
 - A former member has turned up with their gear, expecting to play tonight. Your character invited them. Who did you not tell?
 - Tonight’s sound limit has just been halved, and someone was paid to agree to it. Your character promised the crowd the loudest show of their lives. Whose character took the money?
+
+## Look
+- Poster: art/creative-differences-poster.webp
+- Backdrop: art/creative-differences-backdrop.webp
+- Background: #1d0f1a
+- Text: #fbecf2
+- Accent: #ffb347

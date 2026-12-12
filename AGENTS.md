@@ -6,7 +6,7 @@
 - `table.js` keeps the host's tables and answers phone requests (join, act, claim a rejoin code). `library.js` parses Markdown decks and holds the built-in and imported decks. These modules run in the browser and in Node tests, so use Web APIs such as `crypto`, not `node:` modules.
 - `relay.js` forwards sealed messages between one shared screen and its phones and stores nothing. `worker.js` runs it in a Cloudflare Durable Object for the hosted site; `server.js` runs it for offline play on a local network and serves the built app.
 - `public/` holds the page, styles, manifest, and service worker. `public/app.js` renders the shared and phone screens. `client/` holds the browser side of hosting (`host.js`), joining (`guest.js`), the sealed relay connection (`channel.js`), the PDF converter, and the in-app help page (`help.js`, at `#help`). When you change deck rules in `parseDeck()` or player-facing steps, update the help page and the README to match.
-- `scripts/build.js` bundles everything into `dist/` and builds the decks in `decks/` into the app. Keep only original, distributable decks there. Purchased PDFs and imported decks stay in the host's browser and out of version control.
+- `scripts/build.js` bundles everything into `dist/` and builds the decks in `decks/` into the app. Keep only original, distributable decks there. Their posters and backdrops live in `decks/art/`. `scripts/make-art.js` renders them from `scripts/art-briefs.json` with a local FLUX.2 klein model (Apache 2.0) through `draw-things-cli`; the art carries no lettering, because the app sets titles in type. Purchased PDFs and imported decks stay in the host's browser and out of version control.
 
 ## Development commands
 

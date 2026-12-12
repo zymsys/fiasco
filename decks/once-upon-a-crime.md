@@ -138,3 +138,10 @@ Play humans, talking animals, witches, ogres, enchanted objects or any other fai
 - The kingdom is celebrating a monster’s defeat. Your character knows it is alive, and so does someone else’s. Why does each of you want that kept quiet?
 - Your character has promised the same enchanted object to two people. One is someone else’s character, and the other is on the way. What do you offer?
 - The Ball is an hour away, and your character has just learned that the spell keeping them presentable ends at midnight. Whose character already knows?
+
+## Look
+- Poster: art/once-upon-a-crime-poster.webp
+- Backdrop: art/once-upon-a-crime-backdrop.webp
+- Background: #131029
+- Text: #f6efde
+- Accent: #e9c46a

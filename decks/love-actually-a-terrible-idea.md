@@ -138,3 +138,10 @@ Play the people around the wedding; the couple stay offstage unless you want the
 - A private message has just been read aloud at the rehearsal dinner. Your character knows who wrote it. Who does someone else’s character think it was for?
 - Someone has announced that your character is engaged. It isn’t true, and the congratulations are pouring in. Someone else’s character knows who started it. What do they want?
 - An old flame walks in just as your character is about to make an announcement. Someone else’s character is standing next to yours. What must the old flame not say in front of them?
+
+## Look
+- Poster: art/love-actually-a-terrible-idea-poster.webp
+- Backdrop: art/love-actually-a-terrible-idea-backdrop.webp
+- Background: #1c1216
+- Text: #fdf0f0
+- Accent: #f4a6b8

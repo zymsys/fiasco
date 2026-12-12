@@ -138,3 +138,10 @@ Play adventurers, townsfolk, monsters, patrons or anyone else in a classic fanta
 - Your character was hired to slay the dragon; someone else’s was hired to keep it alive. Both employers are at the door. Who answers it?
 - The King’s messenger has come a week early to collect the relic. Your character is holding it. Someone else’s character knows it is not the real one. What do they do?
 - The dungeon’s monsters have surrendered and asked the party to take over. Your character and someone else’s have each promised the place to a buyer. Whose buyer arrives first?
+
+## Look
+- Poster: art/roll-for-bad-decisions-poster.webp
+- Backdrop: art/roll-for-bad-decisions-backdrop.webp
+- Background: #141810
+- Text: #f4ecd8
+- Accent: #f3a64a

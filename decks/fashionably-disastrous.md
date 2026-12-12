@@ -138,3 +138,10 @@ Name the magazine and the family that owns it. Play the ambitious, the overlooke
 - The Gala speech is being rehearsed. Your character has written one version, and someone else’s has written another. Who is at the microphone?
 - A celebrity has mistaken your character for the editor-in-chief, and someone else’s character cheerfully confirmed it. What have you just been asked to approve?
 - The magazine’s biggest advertiser is demanding an apology. Your character and someone else’s each think it is about something they did. What does each of you confess?
+
+## Look
+- Poster: art/fashionably-disastrous-poster.webp
+- Backdrop: art/fashionably-disastrous-backdrop.webp
+- Background: #170f12
+- Text: #fbeff0
+- Accent: #e9b872

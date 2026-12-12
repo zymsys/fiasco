@@ -333,6 +333,9 @@ export function view(g, seat) {
     about:['relationships','details','characters'].includes(phase) || badPlan(g) && phase !== 'lobby' ? library.sets.get(playset)?.description ?? [] : [],
     engineAbout:['relationships','details','characters'].includes(phase) ? engine?.description ?? [] : [],
     engineName:phase === 'lobby' ? '' : engine?.name ?? '',
+    // A playset's colors, poster and backdrop dress the shared screen once it is dealt. The lobby lists every poster for the deck picker.
+    look:phase === 'lobby' ? null : library.sets.get(playset)?.look ?? null,
+    posters:phase === 'lobby' ? Object.fromEntries([...library.sets].flatMap(([name,deck]) => deck.look?.poster ? [[name,{src:deck.look.poster,text:deck.look.text ?? '',background:deck.look.background ?? ''}]] : [])) : {},
     // Every player's first Scene can borrow one, until its outcome is being decided.
     kickers:phase === 'scene' && round === 1 && !drawn && !ballots.length ? library.sets.get(playset)?.kickers ?? [] : [],
     choices:phase === 'tilt' ? signs.filter(s => !tilt.some(c => c.sign === s)).map(sign => ({sign,...tiltOptions(g,sign)})).filter(o => o.cards.length) : [],

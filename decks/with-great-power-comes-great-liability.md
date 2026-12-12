@@ -138,3 +138,10 @@ Invent your own heroes, villains, powers and ordinary citizens; not everyone nee
 - Paragon Mutual has sent one bill for last night, made out jointly to your character and someone else’s. Which of you broke the bridge?
 - An ordinary citizen has saved the day by accident. Your character and someone else’s are both telling reporters they trained them. Which of you has the citizen never met?
 - The emergency alert has just named your character and someone else’s as the city’s greatest threats. One of you knows why. Who gets the first phone call?
+
+## Look
+- Poster: art/with-great-power-comes-great-liability-poster.webp
+- Backdrop: art/with-great-power-comes-great-liability-backdrop.webp
+- Background: #0f1530
+- Text: #f3f2ee
+- Accent: #ffd23f

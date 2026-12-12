@@ -311,3 +311,13 @@ test('Bad Plan rules aim each twist at a pair and add a Need for Act Two', () =>
   assert.equal(g.phase,'tilt');
   assert.equal(view(g,-1).extraNeed,null);
 });
+
+test('the lobby lists posters, and the dealt playset dresses the table', () => {
+  const g = table(3,'lobby');
+  const lobby = view(g,0);
+  assert.equal(lobby.look,null);
+  assert.equal(lobby.posters['Last Broadcast'].src,'art/last-broadcast-poster.webp');
+  act(g,0,{type:'start',playset:'Last Broadcast',engine:'Bad Plan Engine'});
+  assert.deepEqual(view(g,-1).look,library.sets.get('Last Broadcast').look);
+  assert.deepEqual(view(g,-1).posters,{});
+});

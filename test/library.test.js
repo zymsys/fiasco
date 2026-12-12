@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import './decks.js';
 import {installDeck, library, parseDeck} from '../library.js';
 
-const lastBroadcast = readFileSync('decks/last-broadcast.md','utf8');
+// The sample for imports, without the built-in deck's own Look: an import may not borrow the app's pictures.
+const lastBroadcast = readFileSync('decks/last-broadcast.md','utf8').replace(/\n## Look\n[\s\S]*$/,'\n');
 
 test('an imported playset joins the library, and importing it again keeps one copy', () => {
   const text = lastBroadcast.replace('# Last Broadcast','# Test station');
@@ -40,4 +41,20 @@ test('paragraphs before the first section describe the deck', () => {
   assert.equal('description' in parseDeck(plain),false);
   assert.throws(()=>parseDeck(lastBroadcast.replace('## Needs\n','## Needs\nA stray paragraph.\n')),/Line \d+: Use one - bullet/);
   assert.throws(()=>parseDeck('# Example\n- A card before any section'),/Line 2: Use one - bullet/);
+});
+
+const withLook = (title, lines) => lastBroadcast.replace('# Last Broadcast','# '+title)+'\n## Look\n'+lines.map(l=>'- '+l).join('\n')+'\n';
+test('a playset can set its look, if its text stays readable across a room', () => {
+  const deck = parseDeck(withLook('Dressed',['Poster: https://example.com/p.webp','Background: #141a2e','Text: #fff7e6','Accent: #ffc66d']));
+  assert.deepEqual(deck.look,{poster:'https://example.com/p.webp',background:'#141a2e',text:'#fff7e6',accent:'#ffc66d'});
+  assert.throws(()=>parseDeck(withLook('Murky',['Background: #333333','Text: #777777'])),/contrast is .*7:1/);
+  assert.throws(()=>parseDeck(withLook('Dim accent',['Background: #141a2e','Text: #fff7e6','Accent: #3a3f5a'])),/Accent/);
+  assert.throws(()=>parseDeck(withLook('Half',['Background: #141a2e'])),/both Background and Text/);
+  assert.throws(()=>parseDeck(withLook('Plain web',['Poster: http://example.com/p.webp'])),/https/);
+  assert.throws(()=>parseDeck(withLook('Typo',['Colour: #ffffff'])),/Poster, Backdrop/);
+  assert.throws(()=>parseDeck(readFileSync('decks/bad-plan-engine.md','utf8')+'\n## Look\n- Text: #ffffff\n'),/Expected sections/);
+});
+test('an imported deck cannot borrow the pictures that ship with the app', () => {
+  assert.throws(()=>installDeck(withLook('Borrower',['Poster: art/last-broadcast-poster.webp'])),/https/);
+  assert.equal(installDeck(withLook('Lender',['Poster: https://example.com/p.webp'])).added,true);
 });

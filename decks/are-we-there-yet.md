@@ -138,3 +138,10 @@ Play family, friends, strangers sharing a ride, or people you keep meeting at th
 - At the gas station, your character and someone else’s work out that you have been driving the wrong way for three hours. Who must never find out?
 - A stranger recognizes your character and someone else’s from a video of what happened at the last stop. What does the stranger want?
 - Someone at the destination phones to say it is all off. Your character takes the call and says nothing. Someone else’s character is watching your face. What do you tell them?
+
+## Look
+- Poster: art/are-we-there-yet-poster.webp
+- Backdrop: art/are-we-there-yet-backdrop.webp
+- Background: #10201f
+- Text: #f7eedd
+- Accent: #f2a65a

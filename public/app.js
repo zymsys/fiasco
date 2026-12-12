@@ -59,6 +59,24 @@ const actions = (...buttons) => '<div class="actions">'+buttons.join('')+'</div>
 // The heading takes focus when a control disappears, so keyboard and screen reader users land on the new step.
 const heading = (phase,title,help='',byline='') => (cue() ? '<p class="cue">Your move</p>':'')+'<p class="stage">'+esc(phase)+'</p><h1 tabindex="-1">'+esc(title)+'</h1>'+
   (byline ? '<p class="byline">'+esc(byline)+'</p>':'')+'<p class="lead">'+esc(help)+'</p>';
+// A deck's poster, titled in type in its own colors. Relative addresses are pictures that ship with the app.
+const posterHTML = (title,p,cls='') => !p?.src ? '' : '<figure class="poster '+cls+'" style="'+(p.background ? '--pb:'+esc(p.background)+';':'')+(p.text ? '--pt:'+esc(p.text):'')+'"><img alt="" src="'+esc(new URL(p.src,base).href)+'" loading="lazy"><figcaption>'+esc(title)+'</figcaption></figure>';
+const lookPoster = (cls='') => state.look?.poster ? posterHTML(state.playset,{src:state.look.poster,text:state.look.text,background:state.look.background},cls) : '';
+// Dress the shared screen in the dealt playset's colors and backdrop. Phones keep the house colors.
+let dressed = '';
+function dress(look) {
+  const root = document.documentElement, key = tv && look ? JSON.stringify(look) : '';
+  if (key === dressed) return;
+  dressed = key;
+  for (const v of ['--night','--paper','--gold','--backdrop']) root.style.removeProperty(v);
+  root.classList.toggle('themed',!!key && !!look.background);
+  root.classList.toggle('backdrop',!!key && !!look.backdrop);
+  if (!key) return;
+  if (look.background) { root.style.setProperty('--night',look.background); root.style.setProperty('--paper',look.text); }
+  if (look.accent) root.style.setProperty('--gold',look.accent);
+  if (look.backdrop) root.style.setProperty('--backdrop','url('+JSON.stringify(new URL(look.backdrop,base).href)+')');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',look.background || '#1a2038');
+}
 const form = (type,content,label) => '<form data-type="'+type+'">'+content+'<button>'+label+'</button></form>';
 const nameField = (label,value='') => '<label>'+label+'<input name="name" required maxlength="40" autocomplete="off" value="'+esc(value)+'"></label>';
 const player = i => state.players[i]?.character || state.players[i]?.name || '';
@@ -102,6 +120,11 @@ function seatTools(i) {
     btn('remove','Remove',{who:i},'secondary small','Remove '+name);
 }
 const roster = () => '<ol class="roster">'+state.players.map((p,i)=>'<li><span>'+esc(p.name)+(i === 0 ? ' · Host':'')+'</span>'+(tv ? '' : '<span class="seat-tools">'+seatTools(i)+'</span>')+'</li>').join('')+'</ol>';
+// The lobby's poster wall: every playset that has a poster.
+function posterWall() {
+  const entries = Object.entries(state.posters ?? {});
+  return entries.length ? '<section class="panel marquee"><h2>Now showing</h2><ul>'+entries.map(([name,p])=>'<li>'+posterHTML(name,p)+'</li>').join('')+'</ul></section>' : '';
+}
 function lobby() {
   const count = state.players.length;
   const cast = '<section class="panel"><h2>Cast · '+count+' / 5</h2>'+roster()+'</section>';
@@ -109,11 +132,11 @@ function lobby() {
     '<p class="muted">'+(count ? 'The host can rearrange the circle and deal from their phone once three people join.' : 'Waiting for the first player.')+'</p></div>'+
     '<div><figure class="ticket"><img alt="Scan to join this table" src="'+esc(inviteQR)+'"><figcaption><strong>Join this table</strong><br>'+
     (config.lan ? 'Join this Wi-Fi first.' : 'Scan with your phone, or copy the invite into your group chat.')+'</figcaption></figure>'+
-    actions(btn('copyInvite','Copy invite link',{},'secondary'))+'</div></div>';
+    actions(btn('copyInvite','Copy invite link',{},'secondary'))+'</div>'+posterWall()+'</div>';
   if (state.seat < 0) return heading('Casting call','Take a seat.','Neighbors in the list share a relationship. The host can rearrange the circle before dealing.')+form('join',nameField('Your name'),'Join table')+cast;
   return heading('Casting call','You’re in, '+player(state.seat)+'.',director() ? 'You have the host controls. Arrange the circle, then deal when everyone has joined.' : 'Waiting for the host to deal.')+cast+
-    (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+selectDeck('Engine','engine',state.engines,state.defaultEngine)+
-      '<label for="deck-rules">Rules</label><select id="deck-rules" name="rules"><option value="classic">Classic: the card edition as printed</option><option value="badplan">Bad Plan: aimed Tilts, an Act Two Need, limits on screen</option></select>'+
+    (director() && count >= 3 ? form('start',selectDeck('Playset','playset',state.playsets,'Poppleton Mall')+'<div id="deal-poster"></div>'+selectDeck('Engine','engine',state.engines,state.defaultEngine)+
+      '<label for="deck-rules">Rules</label><select id="deck-rules" name="rules"><option value="classic">Classic</option><option value="badplan">Bad Plan</option></select><p class="muted">Classic plays the card edition as printed. Bad Plan aims each Tilt at a pair, adds a Need for Act Two and keeps your limits on screen. <a href="#help/rules" target="_blank">More</a></p>'+
       '<label>Limits for this table (Bad Plan rules, optional)<input name="limits" maxlength="200" autocomplete="off" placeholder="For example: no romance, nothing about pets"></label>','Deal cards'):'');
 }
 const inPlay = () => ['scene','break','tilt','judgment','epilogue'].includes(state.phase);
@@ -279,7 +302,7 @@ function epilogue() {
   // Phones keep every ending to reread. The shared screen has room for the one being told.
   if (!tv && told.length > 1) html += told.slice(0,-1).reverse().map(e=>'<section class="panel"><h2>'+esc(player(e.seat))+' · '+score(e)+'</h2><p>'+esc(e.text)+'</p></section>').join('');
   if (!s.done) return html;
-  return html+'<section class="panel"><h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
+  return html+'<section class="panel">'+(tv ? lookPoster('credits-poster') : '')+'<h2>Roll credits</h2><p class="muted">'+totals+'</p><ul class="roster">'+s.endings.map(e=>'<li><span>'+esc(player(e.seat))+' · '+esc(s.players[e.seat].name)+'</span><span>'+score(e)+'</span></li>').join('')+'</ul></section>'+
     '<details id="recap"><summary>Story recap to share</summary><p>Copy the cast, relationships, Tilt and endings into your group chat.</p><textarea id="recap-text" readonly rows="10" aria-label="Story recap">'+esc(recapText())+'</textarea>'+
     actions(btn('copyRecap','Copy recap'))+'</details>'+(tv ? '<p><a href="#">Open a new table</a></p>':'');
 }
@@ -365,10 +388,11 @@ function render() {
     // The endings already fill the page, so the Aftermath leaves the line to the live region.
     if (latest && !['lobby','epilogue'].includes(phase)) html.ticker = '<p class="ticker"><span class="sr">Latest: </span>'+esc(latest.text)+'</p>';
     if (!tv && s.seat >= 0 && s.edges.length) html.yours = yours();
-    if (tv && (s.about?.length || s.engineAbout?.length || s.limits)) html.about = '<section class="panel about">'+
+    const setupPoster = ['relationships','details','characters'].includes(phase) ? lookPoster() : '';
+    if (tv && (s.about?.length || s.engineAbout?.length || s.limits)) html.about = '<section class="panel about'+(setupPoster ? ' has-poster':'')+'">'+setupPoster+'<div>'+
       (s.limits ? '<p class="limits"><strong>Limits:</strong> '+esc(s.limits)+'</p>':'')+
       (s.about?.length ? '<h2>About '+esc(s.playset)+'</h2>'+s.about.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+
-      (s.engineAbout?.length ? '<h2>About '+esc(s.engineName)+'</h2>'+s.engineAbout.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+'</section>';
+      (s.engineAbout?.length ? '<h2>About '+esc(s.engineName)+'</h2>'+s.engineAbout.map(p=>'<p>'+esc(p)+'</p>').join(''):'')+'</div></section>';
     if (s.tilt.length) html.tilt = '<section class="panel"><h2>In play · Tilt</h2>'+s.tilt.map(c=>'<p>'+esc(c.text)+(c.edge !== undefined ? ' <span class="muted">('+esc(pair(c.edge))+')</span>':'')+'</p>').join('')+
       (s.extraNeed ? '<p>Act Two Need · '+esc(s.extraNeed.text)+' <span class="muted">('+esc(pair(s.extraNeed.edge))+')</span></p>':'')+'</section>';
     if (s.edges.length) html.table = board();
@@ -379,6 +403,8 @@ function render() {
   if (tv && phase === 'lobby') html.import = '<details id="import"><summary>Import decks</summary><p>Choose purchased print-and-play PDFs or Markdown decks from this computer. They stay in this browser: phones only see the cards dealt to them.</p><input id="deck-files" aria-label="Deck files" type="file" accept=".md,.pdf" multiple><p><a href="#help/decks" target="_blank">How to write your own deck</a></p></details>'+(importStatus ? '<p>'+esc(importStatus)+'</p>':'');
   if (tv && phase !== 'lobby' && !s.done) html.seats = seatLinks();
   paint(html);
+  dress(phase === 'lobby' ? null : s.look);
+  showDealPoster();
   announce();
   marquee();
   app.setAttribute('aria-busy','false');
@@ -469,7 +495,15 @@ app.addEventListener('click',e=>{
   if (b?.dataset.card) {selected=b.dataset.card;render();}
   if (b?.dataset.command) command(JSON.parse(b.dataset.command));
 });
+// The host phone previews the chosen playset's poster under the picker.
+function showDealPoster() {
+  const box = document.querySelector('#deal-poster'), pick = document.querySelector('#deck-playset');
+  if (!box || !pick) return;
+  const html = posterHTML(pick.value,state.posters?.[pick.value],'deal-poster');
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
 app.addEventListener('change',async e=>{
+  if (e.target.id === 'deck-playset') return showDealPoster();
   if(e.target.id !== 'deck-files') return;
   const selectedFiles = [...e.target.files];
   busy = true;

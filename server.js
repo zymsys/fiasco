@@ -8,8 +8,8 @@ import {receive, closed, relayTable, limits} from './relay.js';
 
 // Offline play: this computer serves the app and relays between the host screen and phones on the same network.
 // The game itself still runs in the host screen's browser.
-const types = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
-const headers = type => ({'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
+const types = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};
+const headers = type => ({'Content-Type':type+(type.startsWith('image/') && type !== 'image/svg+xml' ? '' : '; charset=utf-8'),'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
 
 export function lanAddress() {
   const interfaces = Object.entries(networkInterfaces()).sort(([a],[b]) => Number(b === 'en0')-Number(a === 'en0'));

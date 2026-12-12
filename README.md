@@ -72,6 +72,8 @@ In the lobby on the shared screen, expand **Import decks** and select one or mor
   Name: Frankie
 ```
 
+An optional `## Look` section dresses the shared screen once the playset is dealt: `Poster:` and `Backdrop:` take https:// picture addresses, and `Background:`, `Text:` and `Accent:` take colors like `#141a2e`. Import checks that Text has at least 7:1 contrast with Background and Accent at least 4.5:1, so the screen stays readable across a room. The help page explains where each picture appears and which parts stay calm under text.
+
 The indented `Name:` line is optional. PDF imports read it from the card back, along with the playset's Kickers.
 
 Import the finished `.md` file from the lobby or send it to another host. For a custom Engine, copy [Bad Plan Engine](decks/bad-plan-engine.md). Each positive and negative outcome section needs at least ten cards using `- value | prompt`, with values from 1 to 5. Each aftermath section uses `- minimum | ending`, with distinct thresholds including zero. Importing a deck with the same title again replaces the earlier import. The built-in titles are reserved.

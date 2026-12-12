@@ -138,3 +138,10 @@ Play agents of the Service or of its rival, the Bureau; or villains, handlers, o
 - A criminal mastermind has invited your character and someone else’s to dinner. Each of you was told the other one is the mastermind. Who reaches for the bread?
 - The Director is going through your character’s expense claims line by line. Someone else’s character countersigned them. Which line can neither of you explain?
 - Your character’s face is on the front page under someone else’s name. Someone else’s character needs that name to vanish by tonight. Where do they corner you?
+
+## Look
+- Poster: art/licensed-to-blunder-poster.webp
+- Backdrop: art/licensed-to-blunder-backdrop.webp
+- Background: #121214
+- Text: #f2f0ec
+- Accent: #f0857a

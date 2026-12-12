@@ -84,6 +84,21 @@ A small radio station on its final night. Everyone wants the last word.
 <li><strong>Description (optional):</strong> plain paragraphs between the title and the first section introduce the playset. The shared screen shows them while the table is being set up, so someone can read them aloud. Separate paragraphs with a blank line.</li>
 <li><strong>Names (optional):</strong> an indented <code>Name:</code> line under a card gives players a suggestion when they name their characters. Players see the names on their own leftover cards.</li>
 <li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them to each player while their first scene is being set.</li>
+<li><strong>Look (optional):</strong> a <code>## Look</code> section dresses the shared screen once the playset is dealt. See below.</li>
+</ul>
+<h3 id="look">Give a playset its own look</h3>
+${code(`## Look
+- Poster: https://example.com/my-playset-poster.webp
+- Backdrop: https://example.com/my-playset-backdrop.webp
+- Background: #141a2e
+- Text: #fff7e6
+- Accent: #ffc66d`)}
+<ul>
+<li><strong>Every line is optional</strong>, but Background and Text go together. Colors are written like <code>#141a2e</code>.</li>
+<li><strong>Contrast is checked on import.</strong> The shared screen is read from across a room, so Text needs at least 7:1 contrast with Background and Accent at least 4.5:1. Dark backgrounds with light text work best. Accent colors headings, highlights and the table’s spotlight.</li>
+<li><strong>Poster:</strong> a portrait picture, 2 wide by 3 tall, shown in the lobby, on the host’s deck picker, during setup and in the credits. Leave lettering off it: the app sets the title over the top third, so keep that part calm and dark.</li>
+<li><strong>Backdrop:</strong> a wide 16:9 picture behind the whole shared screen during play. The left 40% is covered by a solid band in your Background color, where the text goes, and the rest is dimmed. Put the interesting part on the right third. It also fills the screen behind the act titles, so keep the middle simple.</li>
+<li><strong>Pictures need https:// addresses</strong>, because an imported deck is only a text file. The shared screen fetches them from that address, so the site hosting them can see that the screen loaded them. Phones fetch the poster only on the host’s deck picker.</li>
 </ul></section>
 
 <section class="panel" id="engine"><h2>Engine format</h2>

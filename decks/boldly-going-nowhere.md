@@ -138,3 +138,10 @@ Play officers, scientists, civilians, Thrann guests, artificial people or anyone
 - A message from the future says one of you must not sign the treaty. Your character and someone else’s are each sure it means the other. What does each of you tell the captain?
 - A lifeguard from the ship’s beach-vacation simulation has walked out of it and asked for asylum. Your character wants them to stay. Why does someone else’s want them gone?
 - Your character has just found that the two copies of the treaty do not match. Someone else’s character is in the room. Which copy do they prefer?
+
+## Look
+- Poster: art/boldly-going-nowhere-poster.webp
+- Backdrop: art/boldly-going-nowhere-backdrop.webp
+- Background: #120f24
+- Text: #f1edff
+- Accent: #7fe3f0

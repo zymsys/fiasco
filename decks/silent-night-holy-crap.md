@@ -138,3 +138,10 @@ Play family, neighbours, store clerks, elves, reindeer or Santa, in any mixture:
 - The Naughty List has gone up a day early, and your character’s name is on it. Someone else’s character is holding the pen. What do you offer them?
 - Your character and someone else’s are alone in the kitchen with the turkey. One of you knows why nobody should eat it. How do you break the news?
 - The presents came a day early. Your character knows what is in the one addressed to someone else’s character, who is about to open it. How do you stop them?
+
+## Look
+- Poster: art/silent-night-holy-crap-poster.webp
+- Backdrop: art/silent-night-holy-crap-backdrop.webp
+- Background: #0f1a16
+- Text: #f7f1e6
+- Accent: #f28b82

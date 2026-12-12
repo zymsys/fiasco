@@ -138,3 +138,10 @@ Three people everyone answers to: the old boss, Grandma, and Mama Fontana, who r
 - The Laughing Clam has won a restaurant award, and a television crew is at the door. Your character and someone else’s must give the interview. What do you say you do here?
 - Grandma has invited Mama Fontana to dinner and will not say why. Your character and someone else’s are seated either side of the guest. What were you both told not to mention?
 - Your character is returning an envelope from the Fontanas to someone else’s character, and it has plainly been opened. What do you say it said?
+
+## Look
+- Poster: art/an-offer-you-should-have-refused-poster.webp
+- Backdrop: art/an-offer-you-should-have-refused-backdrop.webp
+- Background: #1c1012
+- Text: #f6ead6
+- Accent: #e8a27c

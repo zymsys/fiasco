@@ -49,3 +49,10 @@ A small radio station on its final night. Everyone wants the last word.
 - Your character is loading the station van at dawn. Who is already asleep in the back?
 - Your character and someone else’s wait outside the manager’s office, each holding the same memo.
 - Your character answers the request line. The caller should not have this number.
+
+## Look
+- Poster: art/last-broadcast-poster.webp
+- Backdrop: art/last-broadcast-backdrop.webp
+- Background: #141a2e
+- Text: #fff7e6
+- Accent: #ffc66d

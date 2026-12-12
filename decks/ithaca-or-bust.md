@@ -138,3 +138,10 @@ Play mortals, monsters or meddling immortals in a world borrowed from Greek myth
 - The ship has reached a harbour that your character and someone else’s both know well. Neither of you wants the crew to learn where you are. Who lies to them first?
 - A bard is singing a wildly wrong account of the voyage, and your character comes out of it well. What does someone else’s character want corrected?
 - Word has come that a long-lost hero is dead. Your character has already profited from the news. Someone else’s has just seen a sail. What do you do first?
+
+## Look
+- Poster: art/ithaca-or-bust-poster.webp
+- Backdrop: art/ithaca-or-bust-backdrop.webp
+- Background: #0e1a26
+- Text: #f5ece0
+- Accent: #e8996b

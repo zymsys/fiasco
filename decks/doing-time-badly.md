@@ -138,3 +138,10 @@ This place is a gloomy fortress, unless you all prefer something sillier: a ruth
 - The Inspector is staying for the talent show. Your character has promised one ending for the big number, and someone else’s has promised another. Who gives way?
 - A visiting journalist has mistaken your character and someone else’s for the people in charge. Neither of you has corrected them. What do they ask to see?
 - Your character has found the tunnel, and someone else’s character is standing in it. What do they offer you to keep quiet?
+
+## Look
+- Poster: art/doing-time-badly-poster.webp
+- Backdrop: art/doing-time-badly-backdrop.webp
+- Background: #121826
+- Text: #f3ecdc
+- Accent: #f2b950

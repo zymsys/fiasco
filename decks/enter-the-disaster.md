@@ -138,3 +138,10 @@ Play fighters, masters, merchants, officials or bewildered bystanders in a world
 - Your character has taken bets on tomorrow’s final. Someone else’s character has just bet everything on a fighter who has not entered. What do they know?
 - A bystander has just knocked out a champion by accident. Your character and someone else’s both claim to be the bystander’s teacher. What was the first lesson?
 - A visiting dignitary demands to see a legendary technique. Your character knows it is done with hidden wires, and the wires are missing. Someone else’s character has them. What do they want?
+
+## Look
+- Poster: art/enter-the-disaster-poster.webp
+- Backdrop: art/enter-the-disaster-backdrop.webp
+- Background: #0e1a16
+- Text: #f2f0e2
+- Accent: #f08a5d

@@ -1,0 +1,113 @@
+{
+  "_about": "Prompts for the built-in decks' posters and backdrops. scripts/make-art.js renders them with FLUX.2 klein 4B (Apache 2.0) through draw-things-cli. The art never carries text: the app sets titles in real type.",
+  "decks": {
+    "an-offer-you-should-have-refused": {
+      "palette": "oxblood red and antique cream",
+      "poster": "a long wedding banquet table seen from above at night, a tiered wedding cake in the middle, two families' hands reaching for the same envelope, a single fish on a silver platter, candlelight",
+      "backdrop": "an empty seafood restaurant dining room after closing, a long banquet table set for a wedding, candles burning low, a neon clam sign glowing in the window",
+      "look": {"background": "#1c1012", "text": "#f6ead6", "accent": "#e8a27c"}
+    },
+    "are-we-there-yet": {
+      "palette": "sunbaked orange and teal",
+      "poster": "an overloaded family station wagon on an endless desert highway, suitcases and a moose head strapped to the roof, a heat shimmer, a lone road sign with no words, tiny motel far away",
+      "backdrop": "an empty two-lane highway through desert at dusk, a roadside motel and gas station far off on the right, telephone poles receding",
+      "look": {"background": "#10201f", "text": "#f7eedd", "accent": "#f2a65a"}
+    },
+    "boldly-going-nowhere": {
+      "palette": "electric violet and cyan",
+      "poster": "a small clumsy retro rocket-shaped starship spinning off course past a ringed planet, a trail of escaping coffee cups and paperwork floating in space, an alien diplomatic station waiting",
+      "backdrop": "a vast starfield with a ringed planet on the right, a distant alien space station glowing, a nebula drifting",
+      "look": {"background": "#120f24", "text": "#f1edff", "accent": "#7fe3f0"}
+    },
+    "creative-differences": {
+      "palette": "hot magenta and amber",
+      "poster": "a rock band's empty stage after the show, one smashed guitar, a giant inflatable prop sagging, a single spotlight, a camera on a tripod pointed at the stage",
+      "backdrop": "a small concert club stage seen from the back of the room, amplifiers stacked on the right, a lone microphone stand in a spotlight, haze",
+      "look": {"background": "#1d0f1a", "text": "#fbecf2", "accent": "#ffb347"}
+    },
+    "doing-time-badly": {
+      "palette": "deep slate blue and warm marigold",
+      "poster": "a crumbling gloomy stone fortress prison at night, a single searchlight beam sweeping the wall, a rope of knotted bedsheets dangling from a high window, a tiny figure in a sequined talent-show costume halfway down",
+      "backdrop": "the outer wall of a gloomy stone fortress at night, a searchlight tower on the right, a rope of knotted bedsheets hanging from a window",
+      "look": {"background": "#121826", "text": "#f3ecdc", "accent": "#f2b950"}
+    },
+    "enter-the-disaster": {
+      "palette": "jade green and vermilion",
+      "poster": "a martial arts tournament courtyard at dawn, a fighter mid-leap on a wire high above a pagoda roof, a battered trophy on a pedestal, cherry petals and dust",
+      "backdrop": "a temple courtyard at dawn with misty mountains, a tall pagoda on the right, banners on poles, a stone fighting ring",
+      "look": {"background": "#0e1a16", "text": "#f2f0e2", "accent": "#f08a5d"}
+    },
+    "fashionably-disastrous": {
+      "palette": "black, blush pink and gold",
+      "poster": "a fashion runway at a glittering gala, a single absurd sculptural gown with a very long train walking away, photographers' flashes, a sealed envelope fallen on the catwalk",
+      "backdrop": "an empty fashion runway in a grand ballroom, chandeliers on the right, rows of empty gilt chairs, camera flashes frozen in the air",
+      "look": {"background": "#170f12", "text": "#fbeff0", "accent": "#e9b872"}
+    },
+    "have-you-tried-turning-it-off": {
+      "palette": "fluorescent green and grey-blue",
+      "poster": "a cramped office basement server room, tangled cables everywhere, a single blinking warning light, a lighthouse-shaped desk lamp on a filing cabinet, a stack of cold coffee cups",
+      "backdrop": "a dim basement corridor of server racks with blinking lights on the right, cables hanging from the ceiling, a flickering fluorescent tube",
+      "look": {"background": "#0f1619", "text": "#e9f3ef", "accent": "#8fe388"}
+    },
+    "high-school-is-hell": {
+      "palette": "midnight purple and acid lime",
+      "poster": "a small-town high school gymnasium at night decorated for a winter formal, a cracked glowing seal in the floor, streamers and a disco ball, something with tentacles peeking through the crack",
+      "backdrop": "a high school exterior at night under a full moon, the gymnasium on the right glowing from inside, bare trees, an empty parking lot",
+      "look": {"background": "#150f22", "text": "#f2eefa", "accent": "#c6f06a"}
+    },
+    "ithaca-or-bust": {
+      "palette": "Aegean blue and terracotta",
+      "poster": "a small battered ancient Greek ship on stormy waves, a single eye painted on the prow, a sulking sea monster's tentacle rising nearby, a distant island with a palace, a god's enormous hand reaching from the clouds",
+      "backdrop": "a wine-dark sea at dusk with a rocky island and white temple on the right, a lone ship's sail far away, dramatic clouds",
+      "look": {"background": "#0e1a26", "text": "#f5ece0", "accent": "#e8996b"}
+    },
+    "last-broadcast": {
+      "palette": "midnight navy and radio-dial amber",
+      "poster": "a small radio station on a hilltop at night, a tall transmitter tower with one red light, a single lit window, an old microphone silhouette, stars",
+      "backdrop": "a hilltop radio transmitter tower at night on the right, the station building with one lit window, power lines, a quiet starry sky",
+      "look": {"background": "#141a2e", "text": "#fff7e6", "accent": "#ffc66d"}
+    },
+    "licensed-to-blunder": {
+      "palette": "tuxedo black, silver and casino red",
+      "poster": "a grand hotel ballroom at a charity gala, a briefcase on a velvet chair glowing faintly, a champagne tower, a shadowy figure dangling from a chandelier on a cable",
+      "backdrop": "the exterior of a grand old luxury hotel at night on the right, a red carpet and searchlights, limousines, a balcony with a figure",
+      "look": {"background": "#121214", "text": "#f2f0ec", "accent": "#f0857a"}
+    },
+    "love-actually-a-terrible-idea": {
+      "palette": "rose pink and champagne",
+      "poster": "a wedding reception tent strung with fairy lights, an empty dance floor, a wedding cake leaning dangerously, two place cards swapped, a bouquet in mid-air",
+      "backdrop": "a garden wedding venue at dusk, a white marquee tent with fairy lights on the right, rows of empty chairs, an arch of flowers",
+      "look": {"background": "#1c1216", "text": "#fdf0f0", "accent": "#f4a6b8"}
+    },
+    "once-upon-a-crime": {
+      "palette": "storybook indigo and gilt gold",
+      "poster": "a fairy-tale castle at midnight, a huge clock tower about to strike twelve, an open storybook floating in the air with glowing pages, a glass slipper on the steps, a wolf's shadow",
+      "backdrop": "an enchanted forest at night opening onto a fairy-tale castle on a hill on the right, glowing windows, a crescent moon",
+      "look": {"background": "#131029", "text": "#f6efde", "accent": "#e9c46a"}
+    },
+    "roll-for-bad-decisions": {
+      "palette": "torchlight orange and dungeon green",
+      "poster": "a fantasy tavern table covered in a crumpled map, a cracked glowing relic, empty tankards, a dragon's eye watching through the tavern window, scattered coins",
+      "backdrop": "a fantasy tavern exterior at night on the right, a hanging sign shaped like a dented tankard, a winding road to a dark castle on a hill, a new moon",
+      "look": {"background": "#141810", "text": "#f4ecd8", "accent": "#f3a64a"}
+    },
+    "silent-night-holy-crap": {
+      "palette": "Christmas red and pine green",
+      "poster": "a suburban house on Christmas Eve with roof lights half blown out, a sleigh stuck on the chimney, a reindeer peering in a window, presents piled in the snow, falling snow",
+      "backdrop": "a snowy suburban street on Christmas Eve, a house with tangled holiday lights on the right, a sleigh silhouette crossing the moon, falling snow",
+      "look": {"background": "#0f1a16", "text": "#f7f1e6", "accent": "#f28b82"}
+    },
+    "who-you-gonna-blame": {
+      "palette": "ectoplasm green and violet",
+      "poster": "a faded grand hotel lobby at night, translucent ghosts drifting up the staircase, a modified vacuum cleaner with a very long extension cord, a ringing front desk bell",
+      "backdrop": "a run-down grand hotel facade at night on the right, a few windows glowing green, a beat-up van parked out front, mist on the street",
+      "look": {"background": "#10161a", "text": "#eef6ee", "accent": "#a6f08c"}
+    },
+    "with-great-power-comes-great-liability": {
+      "palette": "comic-book cobalt and yellow",
+      "poster": "an enormous creature sitting on a big suspension bridge over a harbour city, tiny caped figures flying around it, a falling billboard, an insurance clipboard in the foreground",
+      "backdrop": "a harbour city skyline at dusk with a big suspension bridge on the right, an enormous silhouette sitting on the bridge, searchlights",
+      "look": {"background": "#0f1530", "text": "#f3f2ee", "accent": "#ffd23f"}
+    }
+  }
+}
