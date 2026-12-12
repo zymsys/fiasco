@@ -59,7 +59,7 @@ Play adventurers, townsfolk, monsters, patrons or anyone else in a classic fanta
   Name: Vesper
 - TO KEEP A SECRET …about where your legendary sword really came from
   Name: Nim
-- TO KEEP A SECRET …about what happened to the last party
+- TO KEEP A SECRET …that the last party to take this quest is still in the dungeon, waiting for you to come back
   Name: Orla
 - TO FINISH THE QUEST …before anyone accepts another one
   Name: Dain

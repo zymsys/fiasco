@@ -86,7 +86,7 @@ Play mortals, monsters or meddling immortals in a world borrowed from Greek myth
 - DIVINE GIFTS A gold cup that never runs dry, but pours only what its owner least wants
   Name: Queen
 - DIVINE GIFTS A golden apple inscribed TO THE MOST DESERVING
-  Name: Captain
+  Name: Noble
 - SHIP’S STORES The last amphora of wine, promised to three different gods
   Name: Prince
 - SHIP’S STORES A map drawn by someone who has never left their island

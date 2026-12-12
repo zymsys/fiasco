@@ -21,7 +21,7 @@ export function helpPage() {
 <li>Pick a computer everyone can see: a laptop in the middle of the table, or a computer connected to the TV. Open this site there and choose <strong>Start a new table</strong>. This window is the <strong>shared screen</strong>. Choose <strong>Full screen</strong> and keep it open: it runs the game.</li>
 <li>Everyone scans the code on the shared screen with their phone and enters a name. <strong>Nobody hosts.</strong> Every phone has the same controls, and the shared screen never holds a hand.</li>
 <li>Neighbors in the cast list share a relationship, and the last player sits next to the first. Move yourself earlier or later in the circle with <strong>Earlier</strong> and <strong>Later</strong>. Anyone can remove someone who hasn’t agreed to a playset, such as a little brother who scanned the code; the app asks first.</li>
-<li>Tap a poster on your phone to put that playset on the shared screen, with its description, so the room can read it. Putting it there isn’t a vote. The app comes with eighteen original playsets and the <strong>Bad Plan Engine</strong>, so you can play without buying anything.</li>
+<li>Tap a poster on your phone to put that playset on the shared screen, with its description, so the room can read it. Putting it there isn’t a vote. The app comes with nineteen original playsets and the <strong>Bad Plan Engine</strong>, so you can play without buying anything.</li>
 <li>Every phone shows what’s on the screen, with an <strong>I’m in</strong> button. That button is your vote. To change it, put another playset on the screen and tap <strong>I’m in</strong> there. The cards are dealt when everyone has agreed to the same playset. A majority isn’t enough: anyone can hold out for something else, and the screen says who the group is waiting for.</li>
 <li><strong>Options</strong> on your phone sets the Engine and the rules. <strong>Classic</strong> plays the card edition as printed. <strong>Bad Plan</strong> adds three changes, described under <a href="#help/rules">Bad Plan rules</a>. Changing an option asks everyone to agree again. The shared screen remembers the Engine you last imported or played with, and the rules you last chose, for the next table.</li>
 </ol>
@@ -67,18 +67,22 @@ ${code(`# Last Broadcast
 A small radio station on its final night. Everyone wants the last word.
 
 ## Relationships
-- Former co-hosts who still interrupt each other at dinner
+- ON AIR Former co-hosts who still interrupt each other at dinner
   Name: Frankie
-- Siblings who each inherited half the station
+- FAMILY BUSINESS Siblings who each inherited half the station
+  Name: Okafor
 
 ## Needs
-- To get even with the station owner
+- TO GET EVEN …with whoever sold the station to Brightline
+  Name: Wanda
 
 ## Objects
-- The only master tape of the final broadcast
+- STUDIO GEAR The Golden Mic, which the founder said must never leave the booth
+  Name: Old
 
 ## Locations
-- The roof, beside the transmitter
+- UP THE HILL The transmitter hut, ankle-deep in spring water
+  Name: (Off the Air)
 
 ## Kickers
 - Two characters are locked in the studio during a live call-in show. Who has the key?`)}
@@ -87,6 +91,7 @@ A small radio station on its final night. Everyone wants the last word.
 <li><strong>Minimum size:</strong> 5 Relationships, 2 Needs, 1 Object, 1 Location, and at least 3 Objects and Locations together. That is enough for 5 players, but more cards make better choices: the official playsets have 18, 13, 9, and 9. The whole playset is shuffled and dealt evenly to the players.</li>
 <li><strong>Description (optional):</strong> plain paragraphs between the title and the first section introduce the playset. The shared screen shows them while the table is being set up, so someone can read them aloud. Separate paragraphs with a blank line.</li>
 <li><strong>Names (optional):</strong> an indented <code>Name:</code> line under a card gives players a suggestion when they name their characters. Players see the names on their own leftover cards.</li>
+<li><strong>House style (optional):</strong> the built-in decks start each card with a heading in capitals that groups three cards, write Needs as <code>TO GET EVEN …with whom, or by when</code>, and put titles on Objects, first names on Needs and surnames on Relationships, so that any two names combine into a character.</li>
 <li><strong>Kickers (optional):</strong> each bullet under <code>## Kickers</code> suggests an opening scene. The app offers them to each player while their first scene is being set.</li>
 <li><strong>Look (optional):</strong> a <code>## Look</code> section dresses the shared screen once the playset is dealt. See below.</li>
 </ul>

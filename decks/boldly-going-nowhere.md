@@ -73,7 +73,7 @@ Play officers, scientists, civilians, Thrann guests, artificial people or anyone
   Name: Thane
 - TO GET HOME …with a Thrann souvenir that is not yours to take
   Name: Rook
-- TO KEEP A SECRET …about what really happened when the crew first met the Thrann
+- TO KEEP A SECRET …that the Thrann’s sacred first-contact gift was your packed lunch
   Name: Yori
 - TO KEEP A SECRET …about why the ship’s computer obeys your voice
   Name: Bexley
@@ -82,11 +82,11 @@ Play officers, scientists, civilians, Thrann guests, artificial people or anyone
 
 ## Objects
 - PROTOTYPES A matter-transfer pad with an undocumented COPY setting
-  Name: Doctor
+  Name: Acting
 - PROTOTYPES The start key for the experimental drive, signed out to two people
   Name: Professor
 - PROTOTYPES A pocket translator stuck in its untested “diplomatic” mode
-  Name: Chief
+  Name: Honorary
 - ALIEN WONDERS A Thrann ceremonial bowl; accepting it may be a marriage proposal
   Name: Counsellor
 - ALIEN WONDERS A small furry pet that doubles whenever it hears applause

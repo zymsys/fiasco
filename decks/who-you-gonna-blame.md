@@ -84,13 +84,13 @@ Play investigators, ghosts, customers, skeptics or anyone else caught in the mes
 - EQUIPMENT A spirit detector that also picks up baby monitors
   Name: Doctor
 - EQUIPMENT A ghost trap the size of a lunchbox, labelled DO NOT SHAKE
-  Name: Professor
+  Name: Dame
 - EQUIPMENT A modified vacuum cleaner on a very long extension cord
   Name: Madame
 - EVIDENCE The only clear photo of a ghost ever taken, with a thumb over half of it
   Name: Reverend
 - EVIDENCE A voicemail left this morning by a client who died in 1987
-  Name: Inspector
+  Name: Mister
 - EVIDENCE A haunted doll with a receipt, on day twenty-nine of a thirty-day return policy
   Name: Councillor
 - OCCULT A brass bell that always summons the wrong spirit

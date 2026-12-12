@@ -67,7 +67,7 @@ Play family, friends, strangers sharing a ride, or people you keep meeting at th
   Name: Marge
 - TO PROVE YOURSELF …to the person at the destination who said you would never make it
   Name: Hank
-- TO KEEP A SECRET …about what happened at the last stop
+- TO KEEP A SECRET …about why you left the last gas station in such a hurry
   Name: Flo
 - TO KEEP A SECRET …about what you did to the house on your way out
   Name: Wanda
@@ -136,7 +136,7 @@ Play family, friends, strangers sharing a ride, or people you keep meeting at th
 - Your character and someone else’s have just realized that the “shared” destination is two different places. Neither will change plans. Who is driving?
 - Your character has come back from Big Marvin, the World’s Largest Moose, with an extra passenger. Someone else’s character wants them out of the car. What did you promise the passenger?
 - At the gas station, your character and someone else’s work out that you have been driving the wrong way for three hours. Who must never find out?
-- A stranger recognizes your character and someone else’s from a video of what happened at the last stop. What does the stranger want?
+- A stranger recognizes your character and someone else’s from a video of the last gas station, where they left in a hurry. What does the stranger want?
 - Someone at the destination phones to say it is all off. Your character takes the call and says nothing. Someone else’s character is watching your face. What do you tell them?
 
 ## Look

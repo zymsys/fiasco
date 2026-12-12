@@ -73,7 +73,7 @@ Play students, teachers, hunters, witches, monsters or ordinary townsfolk, in an
   Name: Casey
 - TO PROVE YOURSELF …by making the team without using your powers
   Name: Blair
-- TO KEEP A SECRET …about what really happened at last year’s Formal
+- TO KEEP A SECRET …about who flooded the gym at last year’s Formal
   Name: Quinn
 - TO KEEP A SECRET …about why you are never in the class photo
   Name: Ash
@@ -135,7 +135,7 @@ Play students, teachers, hunters, witches, monsters or ordinary townsfolk, in an
 ## Kickers
 - Your character and someone else’s have found that the prophecy was mistranslated. The person it really names is expecting an ordinary Friday. Who has to tell them?
 - Someone’s monster is coming to dinner at your character’s house. You and someone else’s character have given the family two different excuses for what the guest can’t eat. Who answers the door?
-- A spell meant to make the Formal unforgettable has gone off early: nobody decorating the gym can leave until a secret is told. Your character knows whose. Who is beside you?
+- A spell meant to make the Formal unforgettable has gone off early, right above the Seal: nobody decorating the gym can leave until a secret is told. Your character knows whose. Who is beside you?
 - The principal is presenting an award for last week’s heroic rescue. Your character and someone else’s know it was an accident. Which of you is called to the stage?
 - The monster everyone feared wants your character’s help with its homework. Someone else’s character has announced its defeat and is on the way over. What do you hide first?
 

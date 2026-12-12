@@ -2,7 +2,7 @@
 
 Play the card edition of *Fiasco* with **3–5 people**, on the couch or over Discord. One shared screen, such as a laptop in the middle of the table or a computer connected to the TV, shows the cast, relationships, and whose turn it is. Each player opens a private hand on their phone or in a browser tab. During a scene, you can put the phones down and act it out.
 
-Bad Plan is an unofficial companion for *Fiasco* by Jason Morningstar and Bully Pulpit Games. It is not affiliated with or endorsed by them. Eighteen original playsets and an original Engine come with the app, so you can play complete games without buying anything. To play with official cards, import the print-and-play PDFs you bought.
+Bad Plan is an unofficial companion for *Fiasco* by Jason Morningstar and Bully Pulpit Games. It is not affiliated with or endorsed by them. Nineteen original playsets and an original Engine come with the app, so you can play complete games without buying anything. To play with official cards, import the print-and-play PDFs you bought.
 
 ## How it works
 

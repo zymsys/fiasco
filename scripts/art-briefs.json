@@ -49,6 +49,12 @@
       "backdrop": "a dim basement corridor of server racks with blinking lights on the right, cables hanging from the ceiling, a flickering fluorescent tube",
       "look": {"background": "#0f1619", "text": "#e9f3ef", "accent": "#8fe388"}
     },
+    "half-baked": {
+      "palette": "cherry red and buttercream yellow",
+      "poster": "a striped bake-off tent on a small-town green under storm clouds, a towering wobbling layer cake on the judging table, a raccoon peeking out from under the tablecloth, a golden whisk trophy on a stand",
+      "backdrop": "a large striped bake-off tent on a small-town green at dusk, warm light glowing inside, bunting strung between poles, a town hall with a clock tower on the right, puddles on the grass",
+      "look": {"background": "#1f1412", "text": "#fbf1e3", "accent": "#f4a259"}
+    },
     "high-school-is-hell": {
       "palette": "midnight purple and acid lime",
       "poster": "a small-town high school gymnasium at night decorated for a winter formal, a cracked glowing seal in the floor, streamers and a disco ball, something with tentacles peeking through the crack",

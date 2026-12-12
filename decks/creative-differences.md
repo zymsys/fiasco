@@ -53,7 +53,7 @@ Invent your band, its genre, its tribute act and the Hit: the one song anyone re
   Name: Dex
 - TO GET PAID …before the manager disappears with the cash
   Name: Goldie
-- TO GET PAID …without revealing what happened to the advance
+- TO GET PAID …without revealing that you spent the advance on the giant inflatable
   Name: Aria
 - TO BE TAKEN SERIOUSLY …as a solo artist, starting with one song in tonight’s set
   Name: Marlon

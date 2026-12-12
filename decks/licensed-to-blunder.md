@@ -55,7 +55,7 @@ Play agents of the Service or of its rival, the Bureau; or villains, handlers, o
   Name: Marcel
 - TO GET AHEAD …into the one job your partner also wants
   Name: Carmen
-- TO KEEP A SECRET …about what really happened in Lisbon
+- TO KEEP A SECRET …that the Device first went missing in Lisbon, on your watch
   Name: Hugo
 - TO KEEP A SECRET …about what is in your suitcase
   Name: Odette

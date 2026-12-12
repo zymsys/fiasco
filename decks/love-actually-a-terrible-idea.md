@@ -23,7 +23,7 @@ Play the people around the wedding; the couple stay offstage unless you want the
   Name: Goodfellow
 - FAMILY One of Robin’s parents and the relative of Charlie’s desperate to impress them
   Name: Applegate
-- WORK Saturday’s wedding planner and the parent who pays and keeps changing everything
+- WORK Robin and Charlie’s wedding planner and the parent who pays and keeps changing everything
   Name: Sweeting
 - WORK Owners of rival shops on the same street, both hired for the wedding
   Name: Valentine
@@ -55,11 +55,11 @@ Play the people around the wedding; the couple stay offstage unless you want the
   Name: Marley
 - TO MAKE AN IMPRESSION …by staging the perfect moment, with witnesses
   Name: Eden
-- TO KEEP A SECRET …about last night, until the last guest has gone home
+- TO KEEP A SECRET …about who dropped the wedding cake last night, until the last guest has gone home
   Name: Imogen
 - TO KEEP A SECRET …about who really wrote the vows
   Name: Felix
-- TO KEEP A SECRET …without inventing another lie
+- TO KEEP A SECRET …about the plus-one you made up, without making up anyone else
   Name: Poppy
 - TO GET A SECOND CHANCE …to give the toast you ruined at the last wedding
   Name: Theo

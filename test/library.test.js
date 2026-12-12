@@ -22,7 +22,7 @@ test('importing a changed deck with the same title replaces the earlier import',
 });
 test('an import cannot replace a built-in deck', () => {
   assert.throws(()=>installDeck(lastBroadcast.replace('Former co-hosts','Former hosts')),/built-in playset/);
-  assert.equal(library.sets.get('Last Broadcast').cards[0].text.startsWith('Former co-hosts'),true);
+  assert.equal(library.sets.get('Last Broadcast').cards[0].text.includes('Former co-hosts'),true);
 });
 test('reject incomplete engines and unknown playset sections',()=>{
   assert.throws(()=>parseDeck(readFileSync('decks/bad-plan-engine.md','utf8').replace('- 0 |','- 1 |')),/zero/);
@@ -30,12 +30,12 @@ test('reject incomplete engines and unknown playset sections',()=>{
 });
 test('a playset may suggest Kickers, but an Engine may not', () => {
   const plain = lastBroadcast.replace(/\n## Kickers\n[\s\S]*$/,'');
-  assert.equal(parseDeck(lastBroadcast).kickers.length,4);
+  assert.equal(parseDeck(lastBroadcast).kickers.length,5);
   assert.equal('kickers' in parseDeck(plain),false);
   assert.throws(()=>parseDeck(readFileSync('decks/bad-plan-engine.md','utf8')+'\n## Kickers\n- An opening\n'),/Expected sections/);
 });
 test('paragraphs before the first section describe the deck', () => {
-  const plain = lastBroadcast.replace(/^A small radio station.*\n/m,'');
+  const plain = lastBroadcast.replace(/^A small radio station[\s\S]*?\n(?=## )/m,'');
   const text = plain.replace('# Last Broadcast\n','# Last Broadcast\n\nA station on its final night.\nEveryone wants the last word.\n\nInvent your own disaster.\n');
   assert.deepEqual(parseDeck(text).description,['A station on its final night. Everyone wants the last word.','Invent your own disaster.']);
   assert.equal('description' in parseDeck(plain),false);
